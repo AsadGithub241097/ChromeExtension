@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Toolkit</title>
+    <script>
+      (function () {
+        try {
+          var q = new URLSearchParams(location.search).get("id");
+          var hash = location.hash || "";
+          if (q && !hash.replace(/^#\/?/, "").trim()) {
+            hash = "#" + encodeURIComponent(q);
+          }
+          location.replace(chrome.runtime.getURL("dashboard.html") + hash);
+        } catch (e) {
+          location.replace(chrome.runtime.getURL("dashboard.html"));
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <p>Opening toolkit…</p>
+  </body>
+</html>

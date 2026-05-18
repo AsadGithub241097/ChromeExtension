@@ -1,0 +1,30 @@
+{
+  "name": "chrome-extention",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chrome extension project — see ROADMAP.md",
+  "scripts": {
+    "zip": "(cd extension && zip -r ../extension-release.zip .)",
+    "verify:tree": "test -f extension/manifest.json && test -f extension/tool-app.mjs && test -f extension/dashboard.html && test -f extension/dist/app.css && test -f extension/vendor/pdf-lib.min.js && test -f extension/vendor/pdf.mjs && echo 'extension tree OK'",
+    "build:docx": "esbuild scripts/docx-entry.mjs --bundle --format=iife --outfile=extension/vendor/docx.iife.js --platform=browser",
+    "build:extension-css": "cd extension && npx tailwindcss -c tailwind.config.js -i tailwind.input.css -o dist/app.css --minify"
+  },
+  "keywords": [
+    "chrome-extension",
+    "manifest-v3"
+  ],
+  "author": "asadmulla241097",
+  "license": "ISC",
+  "devDependencies": {
+    "tailwindcss": "^3.4.17",
+    "docx": "^9.6.1",
+    "esbuild": "^0.25.0",
+    "jspdf": "^4.2.1",
+    "jszip": "^3.10.1",
+    "mammoth": "^1.12.0",
+    "pdfjs-dist": "^4.4.168",
+    "pptxgenjs": "^4.0.1",
+    "tesseract.js": "^5.1.1",
+    "xlsx": "^0.18.5"
+  }
+}

@@ -1,0 +1,218 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
+  .scrollbar-frost {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(139, 92, 246, 0.22) transparent;
+  }
+  .dark .scrollbar-frost {
+    scrollbar-color: rgba(167, 139, 250, 0.35) transparent;
+  }
+
+  .scrollbar-frost::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-frost::-webkit-scrollbar-thumb {
+    background: rgba(139, 92, 246, 0.22);
+    border-radius: 999px;
+  }
+  .dark .scrollbar-frost::-webkit-scrollbar-thumb {
+    background: rgba(167, 139, 250, 0.28);
+  }
+  .scrollbar-frost::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  .theme-toggle-btn {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl border transition-all duration-350 ease-premium;
+    @apply border-violet-200/80 bg-white/85 text-violet-700 shadow-sm backdrop-blur-md;
+    @apply hover:scale-105 hover:border-violet-400/50 hover:bg-violet-50/95 hover:shadow-md;
+    @apply dark:border-white/10 dark:bg-white/[0.06] dark:text-violet-200 dark:shadow-glass;
+    @apply dark:hover:scale-105 dark:hover:border-violet-400/40 dark:hover:bg-white/[0.1] dark:hover:shadow-glow-sm;
+    @apply focus:outline-none focus:ring-2 focus:ring-violet-400/40 focus:ring-offset-2 focus:ring-offset-slate-50 dark:focus:ring-offset-void;
+  }
+
+  /* —— Dashboard nav —— */
+  .nav-tile {
+    @apply w-full rounded-xl border text-left text-sm font-medium px-3.5 py-2.5 backdrop-blur-md shadow-glass transition-all duration-350 ease-premium;
+    @apply bg-white/90 text-slate-800 border-slate-200/90 shadow-sm;
+    @apply hover:bg-violet-50/80 hover:border-violet-300/55 hover:shadow-md hover:scale-[1.015];
+    @apply dark:bg-white/[0.04] dark:text-white/[0.92] dark:border-white/[0.08] dark:shadow-none;
+    @apply dark:hover:bg-white/[0.08] dark:hover:border-violet-400/35 dark:hover:shadow-glow-sm;
+    @apply active:scale-[0.985];
+  }
+
+  .nav-tile-accent {
+    @apply border-fuchsia-200/80 hover:border-fuchsia-400/55 hover:shadow-[0_8px_28px_-8px_rgba(217,70,239,0.25)];
+    @apply dark:border-fuchsia-500/25 dark:hover:border-fuchsia-400/40 dark:hover:shadow-[0_0_24px_-6px_rgba(217,70,239,0.35)];
+  }
+
+  .col-organize .nav-tile {
+    @apply border-l-[3px] border-l-violet-500 pl-2.5 dark:border-l-violet-400/80;
+  }
+  .col-view .nav-tile {
+    @apply border-l-[3px] border-l-cyan-500 pl-2.5 dark:border-l-cyan-400/50;
+  }
+  .col-from .nav-tile {
+    @apply border-l-[3px] border-l-violet-400 pl-2.5 dark:border-l-violet-300/45;
+  }
+  .col-to .nav-tile {
+    @apply border-l-[3px] border-l-fuchsia-500 pl-2.5 dark:border-l-fuchsia-400/45;
+  }
+  .col-sign .nav-tile {
+    @apply border-l-[3px] border-l-purple-500 pl-2.5 dark:border-l-purple-400/50;
+  }
+
+  .tile-active {
+    @apply border-violet-400/60 bg-violet-100/90 text-violet-950 shadow-md ring-1 ring-violet-400/35 ring-offset-2 ring-offset-slate-50;
+    @apply dark:border-violet-400/45 dark:bg-violet-500/[0.12] dark:text-white dark:shadow-glow-md;
+    @apply dark:ring-violet-400/35 dark:ring-offset-[#050508];
+  }
+
+  /* —— Tool workspace —— */
+  .bar {
+    @apply flex items-start gap-4;
+  }
+
+  .back {
+    @apply text-violet-700 no-underline font-semibold whitespace-nowrap mt-1 transition-opacity duration-350 ease-premium hover:opacity-90 hover:underline underline-offset-4 dark:text-violet-300;
+  }
+
+  .titles h1 {
+    @apply m-0 text-lg font-bold tracking-tight text-slate-900 dark:text-white;
+  }
+
+  .titles p {
+    @apply mt-1 text-sm text-slate-600 max-w-2xl leading-relaxed font-medium dark:text-white/55;
+  }
+
+  .main {
+    @apply max-w-3xl;
+  }
+
+  .note {
+    @apply rounded-2xl border px-4 py-3.5 text-sm leading-relaxed mb-5 font-medium backdrop-blur-xl;
+    @apply border-amber-200/80 bg-amber-50/95 text-amber-950 shadow-[0_8px_32px_-12px_rgba(251,191,36,0.2)];
+    @apply dark:border-amber-400/20 dark:bg-amber-500/[0.08] dark:text-amber-100/95 dark:shadow-[0_0_32px_-8px_rgba(251,191,36,0.15)];
+  }
+
+  .note.hidden {
+    display: none !important;
+  }
+
+  .row {
+    @apply mb-5;
+  }
+
+  .row label {
+    @apply block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 mb-2 dark:text-white/45;
+  }
+
+  .row input[type="file"],
+  .row input[type="text"],
+  .row input[type="password"],
+  .row select,
+  .row textarea {
+    @apply w-full rounded-xl border px-3.5 py-2.5 text-sm font-medium backdrop-blur-md transition-all duration-350 ease-premium;
+    @apply bg-white/90 text-slate-900 placeholder:text-slate-400 border-slate-200/95;
+    @apply focus:outline-none focus:border-violet-400/60 focus:ring-2 focus:ring-violet-400/25 focus:bg-white;
+    @apply dark:bg-white/[0.035] dark:text-white/[0.92] dark:placeholder:text-white/35 dark:border-white/[0.09];
+    @apply dark:focus:border-violet-400/45 dark:focus:ring-violet-500/25 dark:focus:bg-white/[0.06];
+    font: inherit;
+  }
+
+  .row textarea {
+    @apply min-h-[140px] resize-y;
+  }
+
+  .go {
+    @apply mt-3 inline-flex items-center justify-center rounded-xl px-6 py-2.5 text-sm font-bold tracking-wide text-white;
+    @apply border border-violet-500/30 bg-gradient-to-b from-violet-500 via-violet-600 to-violet-800 relative overflow-hidden;
+    @apply transition-all duration-350 ease-premium;
+    @apply hover:scale-[1.02] hover:shadow-glow-md hover:border-violet-400/40 active:scale-[0.98];
+    @apply focus:outline-none focus:ring-2 focus:ring-violet-400/50 focus:ring-offset-2 focus:ring-offset-slate-50 dark:focus:ring-offset-[#050508];
+    box-shadow:
+      0 4px 24px -4px rgba(139, 92, 246, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .go:disabled {
+    @apply opacity-45 cursor-not-allowed shadow-none scale-100 hover:scale-100;
+  }
+
+  .status {
+    @apply mt-5 text-sm text-slate-500 whitespace-pre-wrap font-medium leading-relaxed dark:text-white/45;
+  }
+
+  /* Merge PDF */
+  .merge-pdf-actions {
+    @apply flex items-center gap-3 flex-wrap;
+  }
+
+  .merge-pdf-add {
+    @apply inline-flex shrink-0 items-center justify-center size-12 rounded-xl p-0 cursor-pointer backdrop-blur-md shadow-glass transition-all duration-350 ease-premium;
+    @apply border border-violet-300/70 bg-violet-100/60 text-violet-800;
+    @apply hover:bg-violet-200/70 hover:border-violet-400/60 hover:scale-105 active:scale-95;
+    @apply dark:border-violet-400/35 dark:bg-violet-500/[0.1] dark:text-violet-200;
+    @apply dark:hover:bg-violet-500/[0.2] dark:hover:border-violet-300/50 dark:hover:shadow-glow-sm;
+  }
+
+  .merge-pdf-hint {
+    @apply text-xs text-slate-500 leading-snug flex-1 min-w-[160px] font-medium dark:text-white/45;
+  }
+
+  .merge-pdf-strip {
+    @apply flex flex-wrap gap-3 py-4 min-h-[52px] content-start;
+  }
+
+  .merge-pdf-empty {
+    @apply m-0 text-sm text-slate-500 font-medium dark:text-white/40;
+  }
+
+  .merge-pdf-thumb {
+    @apply w-[104px] shrink-0 rounded-xl border overflow-hidden cursor-grab backdrop-blur-md transition-all duration-350 ease-premium;
+    @apply border-slate-200/90 bg-white/90 shadow-md;
+    @apply hover:border-violet-300/60 hover:shadow-lg;
+    @apply dark:border-white/[0.1] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-violet-400/25 dark:hover:shadow-glow-sm;
+  }
+
+  .merge-pdf-thumb:active {
+    @apply cursor-grabbing;
+  }
+
+  .merge-pdf-thumb--dragging {
+    @apply opacity-50 shadow-xl scale-95 dark:shadow-glow-md;
+  }
+
+  .merge-pdf-thumb--over {
+    @apply outline outline-2 outline-violet-500/60 outline-offset-2 dark:outline-violet-400/70;
+  }
+
+  .merge-pdf-thumb-cap {
+    @apply text-[10px] font-semibold text-slate-500 px-2 py-1.5 leading-tight border-b border-slate-200/80 truncate dark:text-white/45 dark:border-white/[0.08];
+  }
+
+  .merge-pdf-thumb-canvas {
+    @apply block w-full h-auto;
+  }
+
+  .pdf-page-wrap--hit {
+    @apply ring-2 ring-violet-500/60 ring-offset-2 shadow-md dark:ring-violet-400/70 dark:shadow-glow-sm;
+    --tw-ring-offset-color: #fff;
+  }
+  .dark .pdf-page-wrap--hit {
+    --tw-ring-offset-color: #050508;
+  }
+}
