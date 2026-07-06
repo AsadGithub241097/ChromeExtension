@@ -15,9 +15,9 @@ module.exports = {
     extend: {
       colors: {
         void: {
-          DEFAULT: "#050508",
-          raised: "#0a0a10",
-          surface: "#0f0f16",
+          DEFAULT: "#030b07",
+          raised: "#071510",
+          surface: "#0d1f12",
         },
       },
       fontFamily: {
@@ -35,8 +35,8 @@ module.exports = {
       },
       boxShadow: {
         glass: "inset 0 1px 0 0 rgba(255,255,255,0.08)",
-        "glow-sm": "0 0 28px -8px rgba(139, 92, 246, 0.4)",
-        "glow-md": "0 0 56px -12px rgba(167, 139, 250, 0.42)",
+        "glow-sm": "0 0 28px -8px rgba(16, 185, 129, 0.4)",
+        "glow-md": "0 0 56px -12px rgba(52, 211, 153, 0.42)",
         float: "0 24px 48px -12px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.05)",
       },
       transitionTimingFunction: {

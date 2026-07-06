@@ -12,10 +12,10 @@
 
   .scrollbar-frost {
     scrollbar-width: thin;
-    scrollbar-color: rgba(139, 92, 246, 0.22) transparent;
+    scrollbar-color: rgba(16, 185, 129, 0.22) transparent;
   }
   .dark .scrollbar-frost {
-    scrollbar-color: rgba(167, 139, 250, 0.35) transparent;
+    scrollbar-color: rgba(52, 211, 153, 0.35) transparent;
   }
 
   .scrollbar-frost::-webkit-scrollbar {
@@ -23,11 +23,11 @@
     height: 6px;
   }
   .scrollbar-frost::-webkit-scrollbar-thumb {
-    background: rgba(139, 92, 246, 0.22);
+    background: rgba(16, 185, 129, 0.22);
     border-radius: 999px;
   }
   .dark .scrollbar-frost::-webkit-scrollbar-thumb {
-    background: rgba(167, 139, 250, 0.28);
+    background: rgba(52, 211, 153, 0.28);
   }
   .scrollbar-frost::-webkit-scrollbar-track {
     background: transparent;
@@ -35,50 +35,54 @@
 }
 
 @layer components {
+  .app-logo {
+    @apply rounded-xl object-contain shadow-md ring-1 ring-black/10 dark:ring-white/15;
+  }
+
   .theme-toggle-btn {
     @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl border transition-all duration-350 ease-premium;
-    @apply border-violet-200/80 bg-white/85 text-violet-700 shadow-sm backdrop-blur-md;
-    @apply hover:scale-105 hover:border-violet-400/50 hover:bg-violet-50/95 hover:shadow-md;
-    @apply dark:border-white/10 dark:bg-white/[0.06] dark:text-violet-200 dark:shadow-glass;
-    @apply dark:hover:scale-105 dark:hover:border-violet-400/40 dark:hover:bg-white/[0.1] dark:hover:shadow-glow-sm;
-    @apply focus:outline-none focus:ring-2 focus:ring-violet-400/40 focus:ring-offset-2 focus:ring-offset-slate-50 dark:focus:ring-offset-void;
+    @apply border-emerald-200/80 bg-white/85 text-emerald-700 shadow-sm backdrop-blur-md;
+    @apply hover:scale-105 hover:border-emerald-400/50 hover:bg-emerald-50/95 hover:shadow-md;
+    @apply dark:border-white/10 dark:bg-white/[0.06] dark:text-emerald-200 dark:shadow-glass;
+    @apply dark:hover:scale-105 dark:hover:border-emerald-400/40 dark:hover:bg-white/[0.1] dark:hover:shadow-glow-sm;
+    @apply focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:ring-offset-2 focus:ring-offset-slate-50 dark:focus:ring-offset-void;
   }
 
   /* —— Dashboard nav —— */
   .nav-tile {
     @apply w-full rounded-xl border text-left text-sm font-medium px-3.5 py-2.5 backdrop-blur-md shadow-glass transition-all duration-350 ease-premium;
     @apply bg-white/90 text-slate-800 border-slate-200/90 shadow-sm;
-    @apply hover:bg-violet-50/80 hover:border-violet-300/55 hover:shadow-md hover:scale-[1.015];
+    @apply hover:bg-emerald-50/80 hover:border-emerald-300/55 hover:shadow-md hover:scale-[1.015];
     @apply dark:bg-white/[0.04] dark:text-white/[0.92] dark:border-white/[0.08] dark:shadow-none;
-    @apply dark:hover:bg-white/[0.08] dark:hover:border-violet-400/35 dark:hover:shadow-glow-sm;
+    @apply dark:hover:bg-white/[0.08] dark:hover:border-emerald-400/35 dark:hover:shadow-glow-sm;
     @apply active:scale-[0.985];
   }
 
   .nav-tile-accent {
-    @apply border-fuchsia-200/80 hover:border-fuchsia-400/55 hover:shadow-[0_8px_28px_-8px_rgba(217,70,239,0.25)];
-    @apply dark:border-fuchsia-500/25 dark:hover:border-fuchsia-400/40 dark:hover:shadow-[0_0_24px_-6px_rgba(217,70,239,0.35)];
+    @apply border-teal-200/80 hover:border-teal-400/55 hover:shadow-[0_8px_28px_-8px_rgba(20,184,166,0.25)];
+    @apply dark:border-teal-500/25 dark:hover:border-teal-400/40 dark:hover:shadow-[0_0_24px_-6px_rgba(20,184,166,0.35)];
   }
 
   .col-organize .nav-tile {
-    @apply border-l-[3px] border-l-violet-500 pl-2.5 dark:border-l-violet-400/80;
+    @apply border-l-[3px] border-l-emerald-500 pl-2.5 dark:border-l-emerald-400/80;
   }
   .col-view .nav-tile {
     @apply border-l-[3px] border-l-cyan-500 pl-2.5 dark:border-l-cyan-400/50;
   }
   .col-from .nav-tile {
-    @apply border-l-[3px] border-l-violet-400 pl-2.5 dark:border-l-violet-300/45;
+    @apply border-l-[3px] border-l-emerald-400 pl-2.5 dark:border-l-emerald-300/45;
   }
   .col-to .nav-tile {
-    @apply border-l-[3px] border-l-fuchsia-500 pl-2.5 dark:border-l-fuchsia-400/45;
+    @apply border-l-[3px] border-l-teal-500 pl-2.5 dark:border-l-teal-400/45;
   }
   .col-sign .nav-tile {
-    @apply border-l-[3px] border-l-purple-500 pl-2.5 dark:border-l-purple-400/50;
+    @apply border-l-[3px] border-l-green-500 pl-2.5 dark:border-l-green-400/50;
   }
 
   .tile-active {
-    @apply border-violet-400/60 bg-violet-100/90 text-violet-950 shadow-md ring-1 ring-violet-400/35 ring-offset-2 ring-offset-slate-50;
-    @apply dark:border-violet-400/45 dark:bg-violet-500/[0.12] dark:text-white dark:shadow-glow-md;
-    @apply dark:ring-violet-400/35 dark:ring-offset-[#050508];
+    @apply border-emerald-400/60 bg-emerald-100/90 text-emerald-950 shadow-md ring-1 ring-emerald-400/35 ring-offset-2 ring-offset-slate-50;
+    @apply dark:border-emerald-400/45 dark:bg-emerald-500/[0.12] dark:text-white dark:shadow-glow-md;
+    @apply dark:ring-emerald-400/35 dark:ring-offset-[#030b07];
   }
 
   /* —— Tool workspace —— */
@@ -87,7 +91,7 @@
   }
 
   .back {
-    @apply text-violet-700 no-underline font-semibold whitespace-nowrap mt-1 transition-opacity duration-350 ease-premium hover:opacity-90 hover:underline underline-offset-4 dark:text-violet-300;
+    @apply text-emerald-700 no-underline font-semibold whitespace-nowrap mt-1 transition-opacity duration-350 ease-premium hover:opacity-90 hover:underline underline-offset-4 dark:text-emerald-300;
   }
 
   .titles h1 {
@@ -98,8 +102,197 @@
     @apply mt-1 text-sm text-slate-600 max-w-2xl leading-relaxed font-medium dark:text-white/55;
   }
 
-  .main {
-    @apply max-w-3xl;
+  .workspace-tools .main {
+    @apply max-w-none;
+  }
+
+  .workspace-actions {
+    @apply mt-1 flex flex-col gap-3;
+  }
+
+  .workspace-tools #go {
+    @apply mt-0 w-full;
+  }
+
+  .tool-actions {
+    @apply mb-4 flex flex-wrap items-center gap-2;
+  }
+
+  .tool-actions .go,
+  .tool-actions .merge-pdf-add {
+    @apply mt-0;
+  }
+
+  .merge-pdf-toolbar {
+    @apply flex flex-col gap-3;
+  }
+
+  .merge-pdf-toolbar > label {
+    @apply mb-0;
+  }
+
+  .merge-pdf-toolbar .merge-pdf-actions .go {
+    @apply mt-0 shrink-0;
+  }
+
+  .split-pdf-head {
+    @apply flex flex-wrap items-center gap-2 sm:gap-3 mb-4;
+  }
+
+  .split-pdf-head .go {
+    @apply mt-0;
+  }
+
+  .preview-paginated {
+    @apply flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden;
+  }
+
+  .preview-page-viewport {
+    @apply relative flex h-full min-h-0 w-full flex-1 items-center justify-center overflow-hidden;
+    @apply bg-gradient-to-br from-emerald-100/35 via-slate-200/45 to-emerald-50/25;
+    @apply dark:from-void-surface dark:via-void dark:to-[#071510];
+  }
+
+  .preview-page-viewport::before {
+    content: "";
+    @apply pointer-events-none absolute inset-0;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(16, 185, 129, 0.1), transparent 70%);
+  }
+
+  .dark .preview-page-viewport::before {
+    background: radial-gradient(ellipse 80% 60% at 50% 35%, rgba(16, 185, 129, 0.14), transparent 72%);
+  }
+
+  .preview-page-canvas {
+    @apply relative z-[1] block max-h-full max-w-full object-contain;
+    box-shadow:
+      0 16px 48px -12px rgba(16, 185, 129, 0.18),
+      0 8px 32px rgba(15, 23, 42, 0.12);
+  }
+
+  .dark .preview-page-canvas {
+    box-shadow:
+      0 24px 56px -8px rgba(0, 0, 0, 0.65),
+      0 0 48px -12px rgba(16, 185, 129, 0.2);
+  }
+
+  .preview-pagination {
+    @apply absolute bottom-0 left-0 right-0 z-10 flex shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t px-3 py-2.5 backdrop-blur-xl;
+    @apply border-slate-200/90 bg-white/85;
+    @apply dark:border-white/[0.08] dark:bg-white/[0.06];
+  }
+
+  .preview-pager-caption {
+    @apply mr-2 max-w-[min(40vw,280px)] truncate text-[11px] font-medium text-slate-500;
+    @apply dark:text-white/50;
+  }
+
+  .preview-pager-btn {
+    @apply inline-flex min-w-[2.25rem] items-center justify-center rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all duration-350 ease-premium;
+    @apply border-slate-200/90 bg-white text-slate-700;
+    @apply hover:border-emerald-300/70 hover:bg-emerald-50 hover:text-emerald-900;
+    @apply disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-slate-200/90 disabled:hover:bg-white disabled:hover:text-slate-700;
+    @apply dark:border-white/[0.12] dark:bg-white/[0.06] dark:text-white/85;
+    @apply dark:hover:border-emerald-400/40 dark:hover:bg-emerald-500/15 dark:hover:text-white;
+    @apply dark:disabled:hover:border-white/[0.12] dark:disabled:hover:bg-white/[0.06] dark:disabled:hover:text-white/85;
+  }
+
+  .preview-page-of {
+    @apply text-xs font-medium text-slate-500 dark:text-white/45;
+  }
+
+  .preview-page-input {
+    @apply w-12 rounded-lg border px-1.5 py-1 text-center text-xs font-semibold;
+    @apply border-slate-200/90 bg-white text-slate-800;
+    @apply focus:border-emerald-400/60 focus:outline-none focus:ring-2 focus:ring-emerald-400/25;
+    @apply dark:border-white/[0.12] dark:bg-white/[0.06] dark:text-white/90;
+    @apply dark:focus:border-emerald-400/45 dark:focus:ring-emerald-500/25;
+  }
+
+  .annotator-stage-host {
+    @apply h-full min-h-0 w-full flex-1;
+  }
+
+  .annotator-stage canvas {
+    @apply max-h-full max-w-full;
+  }
+
+  .pdf-reader-embed {
+    @apply min-h-0 flex-1;
+  }
+
+  /* Right-hand live preview column */
+  .preview-page-frame {
+    @apply mb-4 overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-md dark:border-white/[0.1] dark:bg-white/[0.04] dark:shadow-float;
+  }
+
+  .preview-page-frame-cap {
+    @apply border-b border-slate-200/80 bg-slate-50/95 px-3 py-2 text-xs font-semibold text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-white/55;
+  }
+
+  .preview-merge-strip,
+  .preview-pages-strip {
+    @apply flex flex-wrap gap-3 content-start;
+  }
+
+  .preview-pages-stack {
+    @apply flex flex-col gap-4;
+  }
+
+  .preview-pages-grid {
+    @apply grid gap-3 sm:gap-4;
+  }
+
+  .preview-pages-grid--md {
+    @apply grid-cols-2 xl:grid-cols-3;
+  }
+
+  .preview-pages-grid--dense {
+    @apply grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6;
+  }
+
+  .preview-page-frame--compact .preview-page-frame-cap {
+    @apply py-1.5 text-[10px];
+  }
+
+  .preview-page-frame--compact canvas {
+    @apply mx-auto;
+  }
+
+  .preview-meta-bar {
+    @apply shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-[11px] font-medium;
+    @apply border-slate-200/80 text-slate-500 bg-white/70;
+    @apply dark:border-white/[0.08] dark:text-white/45 dark:bg-white/[0.04];
+  }
+
+  .preview-panel-subtitle {
+    @apply shrink-0 border-b px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em];
+    @apply border-slate-200/80 text-slate-500 bg-white/70;
+    @apply dark:border-white/[0.08] dark:text-white/45 dark:bg-white/[0.04];
+  }
+
+  .preview-welcome {
+    @apply relative flex h-full min-h-0 w-full flex-1 flex-col items-center justify-center gap-2 p-8 text-center;
+    @apply bg-gradient-to-br from-emerald-100/35 via-slate-200/40 to-emerald-50/25;
+    @apply dark:from-void-surface dark:via-void dark:to-[#071510];
+  }
+
+  .preview-welcome::before {
+    content: "";
+    @apply pointer-events-none absolute inset-0;
+    background: radial-gradient(ellipse 70% 55% at 50% 45%, rgba(16, 185, 129, 0.12), transparent 68%);
+  }
+
+  .dark .preview-welcome::before {
+    background: radial-gradient(ellipse 70% 55% at 50% 45%, rgba(16, 185, 129, 0.16), transparent 68%);
+  }
+
+  .preview-welcome-title {
+    @apply relative z-[1] text-sm font-bold text-slate-800 dark:text-white/90;
+  }
+
+  .preview-welcome-hint {
+    @apply relative z-[1] max-w-md text-xs font-medium leading-relaxed text-slate-500 dark:text-white/45;
   }
 
   .note {
@@ -127,9 +320,9 @@
   .row textarea {
     @apply w-full rounded-xl border px-3.5 py-2.5 text-sm font-medium backdrop-blur-md transition-all duration-350 ease-premium;
     @apply bg-white/90 text-slate-900 placeholder:text-slate-400 border-slate-200/95;
-    @apply focus:outline-none focus:border-violet-400/60 focus:ring-2 focus:ring-violet-400/25 focus:bg-white;
+    @apply focus:outline-none focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/25 focus:bg-white;
     @apply dark:bg-white/[0.035] dark:text-white/[0.92] dark:placeholder:text-white/35 dark:border-white/[0.09];
-    @apply dark:focus:border-violet-400/45 dark:focus:ring-violet-500/25 dark:focus:bg-white/[0.06];
+    @apply dark:focus:border-emerald-400/45 dark:focus:ring-emerald-500/25 dark:focus:bg-white/[0.06];
     font: inherit;
   }
 
@@ -139,12 +332,12 @@
 
   .go {
     @apply mt-3 inline-flex items-center justify-center rounded-xl px-6 py-2.5 text-sm font-bold tracking-wide text-white;
-    @apply border border-violet-500/30 bg-gradient-to-b from-violet-500 via-violet-600 to-violet-800 relative overflow-hidden;
+    @apply border border-emerald-500/30 bg-gradient-to-b from-emerald-500 via-emerald-600 to-emerald-800 relative overflow-hidden;
     @apply transition-all duration-350 ease-premium;
-    @apply hover:scale-[1.02] hover:shadow-glow-md hover:border-violet-400/40 active:scale-[0.98];
-    @apply focus:outline-none focus:ring-2 focus:ring-violet-400/50 focus:ring-offset-2 focus:ring-offset-slate-50 dark:focus:ring-offset-[#050508];
+    @apply hover:scale-[1.02] hover:shadow-glow-md hover:border-emerald-400/40 active:scale-[0.98];
+    @apply focus:outline-none focus:ring-2 focus:ring-emerald-400/50 focus:ring-offset-2 focus:ring-offset-slate-50 dark:focus:ring-offset-[#030b07];
     box-shadow:
-      0 4px 24px -4px rgba(139, 92, 246, 0.45),
+      0 4px 24px -4px rgba(16, 185, 129, 0.45),
       inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
 
@@ -163,14 +356,64 @@
 
   .merge-pdf-add {
     @apply inline-flex shrink-0 items-center justify-center size-12 rounded-xl p-0 cursor-pointer backdrop-blur-md shadow-glass transition-all duration-350 ease-premium;
-    @apply border border-violet-300/70 bg-violet-100/60 text-violet-800;
-    @apply hover:bg-violet-200/70 hover:border-violet-400/60 hover:scale-105 active:scale-95;
-    @apply dark:border-violet-400/35 dark:bg-violet-500/[0.1] dark:text-violet-200;
-    @apply dark:hover:bg-violet-500/[0.2] dark:hover:border-violet-300/50 dark:hover:shadow-glow-sm;
+    @apply border border-emerald-300/70 bg-emerald-100/60 text-emerald-800;
+    @apply hover:bg-emerald-200/70 hover:border-emerald-400/60 hover:scale-105 active:scale-95;
+    @apply dark:border-emerald-400/35 dark:bg-emerald-500/[0.1] dark:text-emerald-200;
+    @apply dark:hover:bg-emerald-500/[0.2] dark:hover:border-emerald-300/50 dark:hover:shadow-glow-sm;
   }
 
   .merge-pdf-hint {
     @apply text-xs text-slate-500 leading-snug flex-1 min-w-[160px] font-medium dark:text-white/45;
+  }
+
+  .merge-order-section {
+    @apply mb-5;
+  }
+
+  .merge-order-section > label {
+    @apply mb-2 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-white/45;
+  }
+
+  .merge-order-strip {
+    @apply min-h-[72px] rounded-xl border border-dashed border-slate-300/70 bg-slate-50/40 p-3 dark:border-white/[0.1] dark:bg-white/[0.03];
+  }
+
+  .preview-panel {
+    @apply relative min-h-0 h-full w-full flex flex-col overflow-hidden;
+    @apply border-t border-slate-200/90 bg-gradient-to-br from-emerald-50/80 via-slate-100/95 to-white;
+    @apply dark:border-white/[0.06] dark:from-void-raised dark:via-void dark:to-[#071510];
+  }
+
+  @media (min-width: 880px) {
+    .preview-panel {
+      @apply min-w-0 flex-1 border-l-0 border-t-0;
+    }
+  }
+
+  .preview-panel-glow {
+    @apply pointer-events-none absolute inset-0 overflow-hidden;
+  }
+
+  .preview-panel-glow::before,
+  .preview-panel-glow::after {
+    content: "";
+    @apply absolute rounded-full blur-[90px];
+  }
+
+  .preview-panel-glow::before {
+    @apply -right-16 top-1/4 h-[340px] w-[340px] bg-emerald-400/[0.18] dark:bg-emerald-600/[0.14];
+  }
+
+  .preview-panel-glow::after {
+    @apply bottom-0 left-1/4 h-[260px] w-[260px] bg-teal-400/[0.1] dark:bg-teal-600/[0.08];
+  }
+
+  .preview-host {
+    @apply relative z-[1] min-h-0 h-full w-full flex-1 overflow-hidden;
+  }
+
+  .tool-pane {
+    @apply min-h-0;
   }
 
   .merge-pdf-strip {
@@ -184,8 +427,8 @@
   .merge-pdf-thumb {
     @apply w-[104px] shrink-0 rounded-xl border overflow-hidden cursor-grab backdrop-blur-md transition-all duration-350 ease-premium;
     @apply border-slate-200/90 bg-white/90 shadow-md;
-    @apply hover:border-violet-300/60 hover:shadow-lg;
-    @apply dark:border-white/[0.1] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-violet-400/25 dark:hover:shadow-glow-sm;
+    @apply hover:border-emerald-300/60 hover:shadow-lg;
+    @apply dark:border-white/[0.1] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-emerald-400/25 dark:hover:shadow-glow-sm;
   }
 
   .merge-pdf-thumb:active {
@@ -197,7 +440,7 @@
   }
 
   .merge-pdf-thumb--over {
-    @apply outline outline-2 outline-violet-500/60 outline-offset-2 dark:outline-violet-400/70;
+    @apply outline outline-2 outline-emerald-500/60 outline-offset-2 dark:outline-emerald-400/70;
   }
 
   .merge-pdf-thumb-cap {
@@ -208,11 +451,77 @@
     @apply block w-full h-auto;
   }
 
+  /* Split PDF — parts above, page pool below */
+  .split-pdf-toolbar {
+    @apply mb-2;
+  }
+
+  .split-pdf-add-section {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border px-6 py-2.5 text-sm font-bold tracking-wide cursor-pointer backdrop-blur-md transition-all duration-350 ease-premium shrink-0;
+    @apply border-emerald-300/70 bg-emerald-100/70 text-emerald-900;
+    @apply hover:bg-emerald-200/70 hover:border-emerald-400/60 hover:scale-[1.02] active:scale-[0.98];
+    @apply dark:border-emerald-400/35 dark:bg-emerald-500/[0.12] dark:text-emerald-100;
+    @apply dark:hover:bg-emerald-500/[0.22] dark:hover:border-emerald-300/50;
+    @apply focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:ring-offset-2 focus:ring-offset-slate-50 dark:focus:ring-offset-void;
+  }
+
+  .split-pdf-hint-inline {
+    @apply text-xs text-slate-500 font-medium flex-1 min-w-[200px] dark:text-white/45;
+  }
+
+  .split-pdf-sections {
+    @apply flex flex-wrap gap-4 mb-6;
+  }
+
+  .split-pdf-section {
+    @apply flex flex-col min-w-[200px] flex-1 basis-[260px] max-w-full rounded-2xl border overflow-hidden backdrop-blur-xl transition-all duration-350 ease-premium;
+    @apply border-slate-200/90 bg-white/80 shadow-md;
+    @apply dark:border-white/[0.1] dark:bg-white/[0.05] dark:shadow-float;
+  }
+
+  .split-pdf-section--droptarget {
+    @apply ring-2 ring-emerald-400/50 ring-offset-2 ring-offset-slate-50 dark:ring-emerald-400/50 dark:ring-offset-[#030b07];
+  }
+
+  .split-pdf-section-head {
+    @apply flex items-center justify-between gap-2 px-3 py-2 border-b text-[11px] font-bold uppercase tracking-wider;
+    @apply border-slate-200/80 bg-slate-50/90 text-slate-600;
+    @apply dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-white/55;
+  }
+
+  .split-pdf-section-remove {
+    @apply rounded-lg px-2 py-1 text-[10px] font-semibold normal-case tracking-normal border transition-colors;
+    @apply border-slate-200/90 text-slate-600 bg-white/80 hover:bg-red-50 hover:border-red-200 hover:text-red-700;
+    @apply dark:border-white/[0.12] dark:text-white/70 dark:bg-white/[0.06] dark:hover:bg-red-500/15 dark:hover:border-red-400/40 dark:hover:text-red-200;
+  }
+
+  .split-pdf-section-body {
+    @apply min-h-[100px] p-3 flex flex-wrap gap-3 content-start;
+  }
+
+  .split-pdf-section-empty-hint {
+    @apply w-full text-center text-xs text-slate-400 py-8 font-medium pointer-events-none select-none dark:text-white/35;
+  }
+
+  .split-pdf-pool {
+    @apply mt-2 pt-5 border-t border-slate-200/80 dark:border-white/[0.08];
+  }
+
+  .split-pdf-pool-label {
+    @apply block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 mb-3 dark:text-white/45;
+  }
+
   .pdf-page-wrap--hit {
-    @apply ring-2 ring-violet-500/60 ring-offset-2 shadow-md dark:ring-violet-400/70 dark:shadow-glow-sm;
+    @apply ring-2 ring-emerald-500/60 ring-offset-2 shadow-md dark:ring-emerald-400/70 dark:shadow-glow-sm;
     --tw-ring-offset-color: #fff;
   }
   .dark .pdf-page-wrap--hit {
-    --tw-ring-offset-color: #050508;
+    --tw-ring-offset-color: #030b07;
+  }
+
+  .pdf-toolkit-preview-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.52);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 }

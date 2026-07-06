@@ -19,4 +19,4 @@ For your listing, you can host this file at a public HTTPS URL if Google asks fo
 
 ## Contact
 
-Use the contact method you publish on the Store listing.
+asadmulla241097@gmail.com

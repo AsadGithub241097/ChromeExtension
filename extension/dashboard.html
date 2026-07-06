@@ -4,235 +4,260 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PDF toolkit</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="128x128" href="icons/icon128.png" />
     <script src="theme-init.js"></script>
     <link rel="stylesheet" href="dist/app.css" />
   </head>
   <body
-    class="relative z-0 flex h-full max-h-full flex-col overflow-hidden bg-slate-50 font-sans antialiased text-slate-900 dark:bg-void dark:text-white/[0.94]"
+    class="relative z-0 flex h-full max-h-full flex-col overflow-hidden bg-slate-50 font-sans antialiased text-slate-900 dark:bg-void dark:text-white/[0.94] min-[880px]:flex-row dark:[color-scheme:dark]"
   >
     <!-- Ambient lighting (decorative) -->
     <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
       <div
-        class="absolute -left-20 top-0 h-[420px] w-[420px] rounded-full bg-violet-400/[0.22] blur-[100px] animate-ambient dark:bg-violet-600/[0.18]"
+        class="absolute -left-20 top-0 h-[420px] w-[420px] rounded-full bg-emerald-400/[0.22] blur-[100px] animate-ambient dark:bg-emerald-600/[0.18]"
       ></div>
       <div
-        class="absolute -right-32 bottom-0 h-[480px] w-[480px] rounded-full bg-fuchsia-400/[0.14] blur-[120px] animate-ambient [animation-delay:3s] dark:bg-fuchsia-600/[0.12]"
+        class="absolute -right-32 bottom-0 h-[480px] w-[480px] rounded-full bg-teal-400/[0.14] blur-[120px] animate-ambient [animation-delay:3s] dark:bg-teal-600/[0.12]"
       ></div>
       <div
-        class="absolute left-1/2 top-1/3 h-[320px] w-[320px] -translate-x-1/2 rounded-full bg-indigo-400/[0.12] blur-[90px] dark:bg-indigo-500/[0.08]"
+        class="absolute left-1/2 top-1/3 h-[320px] w-[320px] -translate-x-1/2 rounded-full bg-emerald-400/[0.1] blur-[90px] dark:bg-emerald-500/[0.07]"
       ></div>
     </div>
 
-    <header
-      class="relative z-10 shrink-0 border-b border-slate-200/90 bg-white/75 px-5 py-5 shadow-sm backdrop-blur-2xl dark:border-white/[0.06] dark:bg-white/[0.03] dark:shadow-float sm:px-8 sm:py-6"
+    <div
+      class="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden min-[880px]:w-fit min-[880px]:max-w-none min-[880px]:shrink-0 min-[880px]:flex-none"
     >
-      <div
-        class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_80%_at_50%_-40%,rgba(139,92,246,0.08),transparent)] dark:bg-[radial-gradient(ellipse_90%_80%_at_50%_-40%,rgba(139,92,246,0.14),transparent)]"
-        aria-hidden="true"
-      ></div>
-      <div class="relative flex max-w-4xl flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0 flex-1">
+      <header
+        class="app-head relative shrink-0 border-b border-slate-200/90 bg-white/75 px-5 py-4 shadow-sm backdrop-blur-2xl dark:border-white/[0.06] dark:bg-white/[0.03] dark:shadow-float sm:px-6 sm:py-5"
+      >
+        <div
+          class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_80%_at_50%_-40%,rgba(16,185,129,0.08),transparent)] dark:bg-[radial-gradient(ellipse_90%_80%_at_50%_-40%,rgba(16,185,129,0.14),transparent)]"
+          aria-hidden="true"
+        ></div>
+        <div class="relative flex min-w-0 items-start gap-3 pr-12 sm:gap-4">
+          <img
+            src="icons/icon48.png"
+            alt=""
+            width="48"
+            height="48"
+            class="app-logo shrink-0"
+            aria-hidden="true"
+          />
+          <div class="min-w-0 flex-1">
           <div
-            class="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-200/90 bg-violet-100/85 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-violet-900/90 shadow-sm backdrop-blur-md dark:border-violet-400/20 dark:bg-violet-500/[0.08] dark:text-violet-200/90 dark:shadow-glass"
+            class="mb-2 inline-flex items-center gap-2 rounded-full border border-emerald-200/90 bg-emerald-100/85 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-900/90 shadow-sm backdrop-blur-md dark:border-emerald-400/20 dark:bg-emerald-500/[0.08] dark:text-emerald-200/90 sm:mb-3 sm:px-3.5 sm:py-1.5 sm:text-[11px]"
           >
             <span
-              class="size-2 rounded-full bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.45)] animate-soft-pulse dark:bg-emerald-400 dark:shadow-[0_0_12px_rgba(52,211,153,0.6)]"
+              class="size-1.5 rounded-full bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.45)] animate-soft-pulse dark:bg-emerald-400 dark:shadow-[0_0_12px_rgba(52,211,153,0.6)] sm:size-2"
               aria-hidden="true"
             ></span>
             Local · Private · Zero upload
           </div>
-          <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl sm:tracking-tight dark:text-white">
+          <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
             PDF &amp; document toolkit
           </h1>
-          <p class="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-slate-600 sm:text-[15px] dark:text-white/50">
-            Everything runs <strong class="font-semibold text-slate-800 dark:text-white/80">on your machine</strong
-            > — merge, compress, convert, and sign with no cloud, account, or network call.
+          <p class="mt-1.5 hidden max-w-xl text-sm font-medium leading-relaxed text-slate-600 sm:block dark:text-white/50">
+            Everything runs <strong class="font-semibold text-slate-800 dark:text-white/80">on your machine</strong> —
+            no cloud, account, or network call.
           </p>
+          </div>
         </div>
-        <button
-          type="button"
-          id="themeToggle"
-          class="theme-toggle-btn self-start sm:mt-1"
-          aria-label="Toggle light or dark theme"
-          title="Theme"
-        >
-          <svg
-            class="h-5 w-5 dark:hidden"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke-width="1.5"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"
-            />
-          </svg>
-          <svg
-            class="hidden h-5 w-5 dark:block"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke-width="1.5"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"
-            />
-          </svg>
-        </button>
-      </div>
-    </header>
-
-    <div
-      class="relative z-10 shell grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,42vh)_minmax(0,1fr)] min-[880px]:grid-cols-[minmax(280px,390px)_1fr] min-[880px]:grid-rows-1"
-    >
-      <aside
-        class="nav scrollbar-frost min-h-0 min-w-0 overflow-y-auto overflow-x-hidden border-b border-slate-200/90 bg-white/50 backdrop-blur-xl dark:border-white/[0.06] dark:bg-black/25 min-[880px]:border-b-0 min-[880px]:border-r min-[880px]:border-slate-200/90 dark:min-[880px]:border-white/[0.06]"
-        aria-label="Tools"
-      >
-        <div class="board flex flex-col gap-3.5 p-3.5 pb-7 sm:p-4">
-          <section
-            class="rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-md backdrop-blur-2xl transition-shadow duration-350 ease-premium hover:border-slate-300/80 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-white/[0.1]"
-          >
-            <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-white/40">
-              Compress / convert
-            </h2>
-            <div class="flex flex-col gap-2">
-              <button type="button" class="nav-tile" data-tool="compress-pdf">Compress PDF</button>
-              <button type="button" class="nav-tile nav-tile-accent" data-tool="pdf-converter">PDF converter</button>
-            </div>
-          </section>
-
-          <section
-            class="col-organize rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-md backdrop-blur-2xl transition-shadow duration-350 ease-premium hover:border-slate-300/80 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-white/[0.1]"
-          >
-            <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-white/40">
-              Organize
-            </h2>
-            <div class="flex flex-col gap-2">
-              <button type="button" class="nav-tile" data-tool="merge-pdf">Merge PDF</button>
-              <button type="button" class="nav-tile" data-tool="split-pdf">Split PDF</button>
-              <button type="button" class="nav-tile" data-tool="rotate-pdf">Rotate PDF</button>
-              <button type="button" class="nav-tile" data-tool="delete-pdf-pages">Delete PDF pages</button>
-              <button type="button" class="nav-tile" data-tool="extract-pdf-pages">Extract PDF pages</button>
-              <button type="button" class="nav-tile" data-tool="organize-pdf">Organize PDF</button>
-            </div>
-          </section>
-
-          <section
-            class="col-view rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-md backdrop-blur-2xl transition-shadow duration-350 ease-premium hover:border-slate-300/80 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-white/[0.1]"
-          >
-            <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-white/40">
-              View &amp; edit
-            </h2>
-            <div class="flex flex-col gap-2">
-              <button type="button" class="nav-tile" data-tool="edit-pdf">Edit PDF</button>
-              <button type="button" class="nav-tile" data-tool="pdf-annotator">PDF annotator</button>
-              <button type="button" class="nav-tile" data-tool="pdf-reader">PDF reader</button>
-              <button type="button" class="nav-tile" data-tool="number-pages">Number pages</button>
-              <button type="button" class="nav-tile" data-tool="crop-pdf">Crop PDF</button>
-              <button type="button" class="nav-tile" data-tool="redact-pdf">Redact PDF</button>
-              <button type="button" class="nav-tile" data-tool="watermark-pdf">Watermark PDF</button>
-              <button type="button" class="nav-tile" data-tool="pdf-form-filler">PDF form filler</button>
-              <button type="button" class="nav-tile" data-tool="share-pdf">Share PDF</button>
-            </div>
-          </section>
-
-          <section
-            class="col-from rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-md backdrop-blur-2xl transition-shadow duration-350 ease-premium hover:border-slate-300/80 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-white/[0.1]"
-          >
-            <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-white/40">
-              Convert from PDF
-            </h2>
-            <div class="flex flex-col gap-2">
-              <button type="button" class="nav-tile" data-tool="pdf-to-word">PDF to Word</button>
-              <button type="button" class="nav-tile" data-tool="pdf-to-excel">PDF to Excel</button>
-              <button type="button" class="nav-tile" data-tool="pdf-to-ppt">PDF to PPT</button>
-              <button type="button" class="nav-tile" data-tool="pdf-to-jpg">PDF to JPG</button>
-            </div>
-          </section>
-
-          <section
-            class="col-to rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-md backdrop-blur-2xl transition-shadow duration-350 ease-premium hover:border-slate-300/80 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-white/[0.1]"
-          >
-            <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-white/40">
-              Convert to PDF
-            </h2>
-            <div class="flex flex-col gap-2">
-              <button type="button" class="nav-tile" data-tool="word-to-pdf">Word to PDF</button>
-              <button type="button" class="nav-tile" data-tool="excel-to-pdf">Excel to PDF</button>
-              <button type="button" class="nav-tile" data-tool="ppt-to-pdf">PPT to PDF</button>
-              <button type="button" class="nav-tile" data-tool="jpg-to-pdf">Images → PDF</button>
-              <button type="button" class="nav-tile" data-tool="html-to-pdf">HTML to PDF</button>
-              <button type="button" class="nav-tile" data-tool="txt-to-pdf">TXT to PDF</button>
-              <button type="button" class="nav-tile" data-tool="rtf-to-pdf">RTF to PDF</button>
-              <button type="button" class="nav-tile" data-tool="odt-to-pdf">ODT to PDF</button>
-            </div>
-          </section>
-
-          <section
-            class="col-sign rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-md backdrop-blur-2xl transition-shadow duration-350 ease-premium hover:border-slate-300/80 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-white/[0.1]"
-          >
-            <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-white/40">
-              Sign / more / scan
-            </h2>
-            <h3 class="group mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-white/35">
-              Sign
-            </h3>
-            <div class="mt-2 flex flex-col gap-2">
-              <button type="button" class="nav-tile" data-tool="sign-pdf">Sign PDF</button>
-              <button type="button" class="nav-tile" data-tool="request-signatures">Request signatures</button>
-            </div>
-            <h3 class="group mt-4 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-white/35">
-              More
-            </h3>
-            <div class="mt-2 flex flex-col gap-2">
-              <button type="button" class="nav-tile" data-tool="unlock-pdf">Unlock PDF</button>
-              <button type="button" class="nav-tile" data-tool="protect-pdf">Protect PDF</button>
-              <button type="button" class="nav-tile" data-tool="flatten-pdf">Flatten PDF</button>
-            </div>
-            <h3 class="group mt-4 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-white/35">
-              Scan
-            </h3>
-            <div class="mt-2 flex flex-col gap-2">
-              <button type="button" class="nav-tile" data-tool="pdf-scanner">PDF scanner</button>
-            </div>
-          </section>
-        </div>
-      </aside>
+      </header>
 
       <div
-        class="workspace relative flex min-h-0 min-w-0 flex-col overflow-hidden border-slate-200/60 bg-gradient-to-b from-slate-50 via-white to-slate-100 dark:border-white/[0.04] dark:from-void dark:via-void-raised/80 dark:to-void min-[880px]:border-l"
+        class="shell grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,38vh)_minmax(0,1fr)] min-[880px]:grid-cols-[minmax(240px,300px)_minmax(280px,360px)] min-[880px]:grid-rows-1"
       >
-        <header
-          class="workspace-head bar shrink-0 border-b border-slate-200/90 bg-white/70 px-5 py-4 backdrop-blur-2xl dark:border-white/[0.06] dark:bg-white/[0.03] sm:px-8 sm:py-5"
+        <aside
+          class="nav scrollbar-frost min-h-0 min-w-0 overflow-y-auto overflow-x-hidden border-b border-slate-200/90 bg-white/50 backdrop-blur-xl dark:border-white/[0.06] dark:bg-black/25 min-[880px]:border-b-0 min-[880px]:border-r min-[880px]:border-slate-200/90 dark:min-[880px]:border-white/[0.06]"
+          aria-label="Tools"
         >
-          <div class="titles">
-            <h1 id="title" class="m-0 text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-              PDF &amp; document toolkit
-            </h1>
-            <p id="subtitle" class="mt-1.5 max-w-xl text-sm font-medium leading-relaxed text-slate-600 dark:text-white/50">
-              Select a tool from the sidebar to get started.
-            </p>
-          </div>
-        </header>
+          <div class="board flex flex-col gap-3.5 p-3.5 pb-7 sm:p-4">
+            <section
+              class="rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-md backdrop-blur-2xl transition-shadow duration-350 ease-premium hover:border-slate-300/80 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-white/[0.1]"
+            >
+              <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-white/40">
+                Compress / convert
+              </h2>
+              <div class="flex flex-col gap-2">
+                <button type="button" class="nav-tile" data-tool="compress-pdf">Compress PDF</button>
+                <button type="button" class="nav-tile nav-tile-accent" data-tool="pdf-converter">PDF converter</button>
+              </div>
+            </section>
 
-        <main
-          class="workspace-main main scrollbar-frost relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-5 py-5 sm:px-8 sm:py-6 md:pr-10"
+            <section
+              class="col-organize rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-md backdrop-blur-2xl transition-shadow duration-350 ease-premium hover:border-slate-300/80 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-white/[0.1]"
+            >
+              <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-white/40">
+                Organize
+              </h2>
+              <div class="flex flex-col gap-2">
+                <button type="button" class="nav-tile" data-tool="merge-pdf">Merge PDF</button>
+                <button type="button" class="nav-tile" data-tool="split-pdf">Split PDF</button>
+                <button type="button" class="nav-tile" data-tool="rotate-pdf">Rotate PDF</button>
+                <button type="button" class="nav-tile" data-tool="delete-pdf-pages">Delete PDF pages</button>
+                <button type="button" class="nav-tile" data-tool="extract-pdf-pages">Extract PDF pages</button>
+                <button type="button" class="nav-tile" data-tool="organize-pdf">Organize PDF</button>
+              </div>
+            </section>
+
+            <section
+              class="col-view rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-md backdrop-blur-2xl transition-shadow duration-350 ease-premium hover:border-slate-300/80 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-white/[0.1]"
+            >
+              <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-white/40">
+                View &amp; edit
+              </h2>
+              <div class="flex flex-col gap-2">
+                <button type="button" class="nav-tile" data-tool="edit-pdf">Edit PDF</button>
+                <button type="button" class="nav-tile" data-tool="pdf-annotator">PDF annotator</button>
+                <button type="button" class="nav-tile" data-tool="pdf-reader">PDF reader</button>
+                <button type="button" class="nav-tile" data-tool="number-pages">Number pages</button>
+                <button type="button" class="nav-tile" data-tool="crop-pdf">Crop PDF</button>
+                <button type="button" class="nav-tile" data-tool="redact-pdf">Redact PDF</button>
+                <button type="button" class="nav-tile" data-tool="watermark-pdf">Watermark PDF</button>
+                <button type="button" class="nav-tile" data-tool="pdf-form-filler">PDF form filler</button>
+                <button type="button" class="nav-tile" data-tool="share-pdf">Share PDF</button>
+              </div>
+            </section>
+
+            <section
+              class="col-from rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-md backdrop-blur-2xl transition-shadow duration-350 ease-premium hover:border-slate-300/80 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-white/[0.1]"
+            >
+              <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-white/40">
+                Convert from PDF
+              </h2>
+              <div class="flex flex-col gap-2">
+                <button type="button" class="nav-tile" data-tool="pdf-to-word">PDF to Word</button>
+                <button type="button" class="nav-tile" data-tool="pdf-to-excel">PDF to Excel</button>
+                <button type="button" class="nav-tile" data-tool="pdf-to-ppt">PDF to PPT</button>
+                <button type="button" class="nav-tile" data-tool="pdf-to-jpg">PDF to JPG</button>
+              </div>
+            </section>
+
+            <section
+              class="col-to rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-md backdrop-blur-2xl transition-shadow duration-350 ease-premium hover:border-slate-300/80 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-white/[0.1]"
+            >
+              <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-white/40">
+                Convert to PDF
+              </h2>
+              <div class="flex flex-col gap-2">
+                <button type="button" class="nav-tile" data-tool="word-to-pdf">Word to PDF</button>
+                <button type="button" class="nav-tile" data-tool="excel-to-pdf">Excel to PDF</button>
+                <button type="button" class="nav-tile" data-tool="ppt-to-pdf">PPT to PDF</button>
+                <button type="button" class="nav-tile" data-tool="jpg-to-pdf">Images → PDF</button>
+                <button type="button" class="nav-tile" data-tool="html-to-pdf">HTML to PDF</button>
+                <button type="button" class="nav-tile" data-tool="txt-to-pdf">TXT to PDF</button>
+                <button type="button" class="nav-tile" data-tool="rtf-to-pdf">RTF to PDF</button>
+                <button type="button" class="nav-tile" data-tool="odt-to-pdf">ODT to PDF</button>
+              </div>
+            </section>
+
+            <section
+              class="col-sign rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-md backdrop-blur-2xl transition-shadow duration-350 ease-premium hover:border-slate-300/80 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-float dark:hover:border-white/[0.1]"
+            >
+              <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-white/40">
+                Sign / more / scan
+              </h2>
+              <h3 class="group mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-white/35">
+                Sign
+              </h3>
+              <div class="mt-2 flex flex-col gap-2">
+                <button type="button" class="nav-tile" data-tool="sign-pdf">Sign PDF</button>
+                <button type="button" class="nav-tile" data-tool="request-signatures">Request signatures</button>
+              </div>
+              <h3 class="group mt-4 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-white/35">
+                More
+              </h3>
+              <div class="mt-2 flex flex-col gap-2">
+                <button type="button" class="nav-tile" data-tool="unlock-pdf">Unlock PDF</button>
+                <button type="button" class="nav-tile" data-tool="protect-pdf">Protect PDF</button>
+                <button type="button" class="nav-tile" data-tool="flatten-pdf">Flatten PDF</button>
+              </div>
+              <h3 class="group mt-4 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-white/35">
+                Scan
+              </h3>
+              <div class="mt-2 flex flex-col gap-2">
+                <button type="button" class="nav-tile" data-tool="pdf-scanner">PDF scanner</button>
+              </div>
+            </section>
+          </div>
+        </aside>
+
+        <div
+          class="tool-pane scrollbar-frost flex min-h-0 min-w-0 flex-col overflow-hidden border-b border-slate-200/90 bg-gradient-to-b from-slate-50 via-white to-slate-100 dark:border-white/[0.06] dark:from-void dark:via-void-raised/80 dark:to-void min-[880px]:border-b-0 min-[880px]:border-r min-[880px]:border-slate-200/90 dark:min-[880px]:border-white/[0.06]"
         >
-          <div id="note" class="note hidden"></div>
-          <div id="form"></div>
-          <button type="button" id="go" class="go hidden">Run</button>
-          <p id="status" class="status" role="status" aria-live="polite"></p>
-        </main>
+          <header
+            class="workspace-head bar shrink-0 border-b border-slate-200/90 bg-white/70 px-5 py-3 backdrop-blur-2xl dark:border-white/[0.06] dark:bg-white/[0.03] sm:px-6 sm:py-4"
+          >
+            <div class="titles">
+              <h1 id="title" class="m-0 text-base font-bold tracking-tight text-slate-900 sm:text-lg dark:text-white">
+                PDF &amp; document toolkit
+              </h1>
+              <p id="subtitle" class="mt-1 max-w-xl text-xs font-medium leading-relaxed text-slate-600 sm:text-sm dark:text-white/50">
+                Select a tool from the sidebar to get started.
+              </p>
+            </div>
+          </header>
+
+          <div
+            id="workspaceTools"
+            class="workspace-tools scrollbar-frost flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-5 py-5 sm:px-6 sm:py-6"
+          >
+            <div id="note" class="note hidden"></div>
+            <div id="form"></div>
+            <div class="workspace-actions">
+              <button type="button" id="go" class="go hidden">Run</button>
+            </div>
+            <p id="status" class="status" role="status" aria-live="polite"></p>
+          </div>
+        </div>
       </div>
+    </div>
+
+    <div
+      id="previewPanel"
+      class="preview-panel flex min-h-[min(50vh,520px)] min-w-0 flex-1 flex-col min-[880px]:h-full min-[880px]:min-h-0 min-[880px]:min-w-0 min-[880px]:flex-1 min-[880px]:grow"
+    >
+      <div class="preview-panel-glow" aria-hidden="true"></div>
+      <button
+        type="button"
+        id="themeToggle"
+        class="theme-toggle-btn absolute right-3 top-3 z-20 sm:right-4 sm:top-4"
+        aria-label="Toggle light or dark theme"
+        title="Theme"
+      >
+        <svg
+          class="h-5 w-5 dark:hidden"
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke-width="1.5"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"
+          />
+        </svg>
+        <svg
+          class="hidden h-5 w-5 dark:block"
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke-width="1.5"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"
+          />
+        </svg>
+      </button>
+      <div id="previewHost" class="preview-host h-full min-h-0 w-full flex-1 overflow-hidden"></div>
     </div>
 
     <script src="vendor/pdf-lib.min.js"></script>

@@ -5,6 +5,15 @@
 import * as PdfJs from "./lib/pdfjs.mjs";
 import { encryptPDF } from "./lib/pdf-encrypt-lite.mjs";
 import { mountPdfReaderUi } from "./lib/pdf-reader-ui.mjs";
+import { mountPaginatedPdfPreview } from "./lib/preview-paginated.mjs";
+import {
+  setupAnnotatorPdfTool,
+  setupCropPdfTool,
+  setupDeletePdfTool,
+  setupEditPdfTool,
+  setupExtractPdfTool,
+  setupOrganizePdfTool,
+} from "./lib/interactive-pdf-tools.mjs";
 
 function getToolIdFromLocation() {
   const raw = location.hash.replace(/^#\/?/, "").trim();
@@ -222,10 +231,348 @@ function boot() {
   const $form = $("form");
   const $go = $("go");
   const $status = $("status");
+  const $previewHost = /** @type {HTMLElement | null} */ (document.getElementById("previewHost"));
   const ui = formFactory($title, $subtitle, $note, $form, $go);
 
   let mergePdfController = null;
+  let splitPdfController = null;
   let pdfReaderTeardown = null;
+  /** @type {{ run: () => Promise<unknown>; teardown?: () => void } | null} */
+  let pageToolController = null;
+  const INTERACTIVE_PAGE_TOOLS = new Set([
+    "delete-pdf-pages",
+    "extract-pdf-pages",
+    "organize-pdf",
+    "edit-pdf",
+    "crop-pdf",
+    "pdf-annotator",
+  ]);
+  /** @type {ReturnType<typeof mountPaginatedPdfPreview> | null} */
+  let paginatedPreviewController = null;
+  /** Bumps when previews should cancel in-flight renders */
+  let previewRenderGen = 0;
+
+  function clearPaginatedPreview() {
+    paginatedPreviewController?.destroy();
+    paginatedPreviewController = null;
+  }
+  /** Current tool id for delegated file preview */
+  let currentToolForPreview = "";
+
+  function showPreviewWelcome() {
+    if (!$previewHost) return;
+    previewRenderGen++;
+    clearPaginatedPreview();
+    $previewHost.classList.remove("scrollbar-frost", "overflow-y-auto", "p-4", "sm:p-5");
+    $previewHost.innerHTML = "";
+    const box = document.createElement("div");
+    box.className = "preview-welcome";
+    box.innerHTML =
+      '<p class="preview-welcome-title">No preview yet</p><p class="preview-welcome-hint">Choose a tool on the left, then open a file where the tool allows. The right column shows your document and updates as you work.</p>';
+    $previewHost.appendChild(box);
+  }
+
+  function showPreviewMessage(title, body) {
+    if (!$previewHost) return;
+    previewRenderGen++;
+    clearPaginatedPreview();
+    $previewHost.classList.remove("scrollbar-frost", "overflow-y-auto", "p-4", "sm:p-5");
+    $previewHost.innerHTML = "";
+    const box = document.createElement("div");
+    box.className = "preview-welcome";
+    const t = document.createElement("p");
+    t.className = "preview-welcome-title";
+    t.textContent = title;
+    const p = document.createElement("p");
+    p.className = "preview-welcome-hint";
+    p.textContent = body;
+    box.appendChild(t);
+    box.appendChild(p);
+    $previewHost.appendChild(box);
+  }
+
+  /** Full-screen PDF preview dialog (blurred backdrop). */
+  let pdfToolkitPreviewDialog = /** @type {HTMLDialogElement | null} */ (null);
+
+  function ensurePdfPreviewShell(titleText) {
+    if (!pdfToolkitPreviewDialog) {
+      pdfToolkitPreviewDialog = document.createElement("dialog");
+      pdfToolkitPreviewDialog.className =
+        "pdf-toolkit-preview-dialog rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl dark:border-white/10 dark:bg-void max-w-[min(96vw,920px)] w-full";
+      document.body.appendChild(pdfToolkitPreviewDialog);
+    }
+    const dlg = pdfToolkitPreviewDialog;
+    dlg.innerHTML = "";
+    const shell = document.createElement("div");
+    shell.className = "flex max-h-[90vh] flex-col";
+    const bar = document.createElement("div");
+    bar.className =
+      "flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-white/10";
+    const t = document.createElement("p");
+    t.className = "text-sm font-semibold text-slate-800 dark:text-white/90";
+    t.textContent = titleText;
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "merge-pdf-add shrink-0";
+    closeBtn.textContent = "Close";
+    closeBtn.onclick = () => dlg.close();
+    bar.appendChild(t);
+    bar.appendChild(closeBtn);
+    const scroll = document.createElement("div");
+    scroll.className = "scrollbar-frost max-h-[min(82vh,860px)] overflow-y-auto px-4 py-3";
+    shell.appendChild(bar);
+    shell.appendChild(scroll);
+    dlg.appendChild(shell);
+    return { dlg, scroll };
+  }
+
+  /**
+   * @param {string} title
+   * @param {(scroll: HTMLElement) => void | Promise<void>} renderBody
+   */
+  async function openPreviewModal(title, renderBody) {
+    const { dlg, scroll } = ensurePdfPreviewShell(title);
+    await renderBody(scroll);
+    dlg.showModal();
+  }
+
+  async function openPdfPreviewModal(bytes, title = "Document preview") {
+    if (!bytes?.length) throw new Error("Nothing to preview.");
+    await openPreviewModal(title, async (scroll) => {
+      const n = await PdfJs.getPdfPageCount(bytes);
+      const cap = Math.min(n, 48);
+      const meta = document.createElement("p");
+      meta.className = "mb-3 text-xs font-medium text-slate-500 dark:text-white/45";
+      meta.textContent =
+        n > cap ? `${n} pages total — showing first ${cap} in this preview.` : `${n} page${n === 1 ? "" : "s"}.`;
+      scroll.appendChild(meta);
+      const stack = document.createElement("div");
+      stack.className = "preview-pages-stack";
+      scroll.appendChild(stack);
+      for (let i = 1; i <= cap; i++) {
+        const wrap = document.createElement("div");
+        wrap.className = "preview-page-frame";
+        const capEl = document.createElement("div");
+        capEl.className = "preview-page-frame-cap";
+        capEl.textContent = `Page ${i} of ${n}`;
+        const cv = document.createElement("canvas");
+        cv.className = "block max-w-full";
+        wrap.appendChild(capEl);
+        wrap.appendChild(cv);
+        stack.appendChild(wrap);
+        await drawPdfPageThumb(bytes, i, cv, 0.52, 760).catch(() => {});
+      }
+    });
+  }
+
+  /**
+   * @param {Uint8Array | null} pdfBytes
+   * @param {number[][]} sections
+   * @param {number} poolCount
+   */
+  async function openSplitPartsPreviewModal(pdfBytes, sections, poolCount) {
+    if (!pdfBytes) throw new Error("Pick a PDF first.");
+    await openPreviewModal("Split result (preview)", async (scroll) => {
+      if (poolCount > 0) {
+        const warn = document.createElement("p");
+        warn.className =
+          "mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100";
+        warn.textContent = `${poolCount} page(s) still in “All pages”. Assign every page to finish the split; thumbnails below show current parts only.`;
+        scroll.appendChild(warn);
+      }
+      const nonEmpty = sections.map((s, i) => ({ i, pages: s })).filter((x) => x.pages.length);
+      if (!nonEmpty.length) {
+        const p = document.createElement("p");
+        p.className = "text-sm text-slate-500 dark:text-white/45";
+        p.textContent = "Drag pages from the pool into Part 1, Part 2, … to see previews here.";
+        scroll.appendChild(p);
+        return;
+      }
+      for (const { i: si, pages } of nonEmpty) {
+        const h = document.createElement("div");
+        h.className = "preview-panel-subtitle mt-4 first:mt-0";
+        h.textContent = `Part ${si + 1} (${pages.length} page${pages.length === 1 ? "" : "s"})`;
+        scroll.appendChild(h);
+        const row = document.createElement("div");
+        row.className = "preview-merge-strip mb-4 flex-wrap";
+        scroll.appendChild(row);
+        for (const pnum of pages) {
+          const wrap = document.createElement("div");
+          wrap.className = "merge-pdf-thumb";
+          wrap.style.cursor = "default";
+          const cap = document.createElement("div");
+          cap.className = "merge-pdf-thumb-cap";
+          cap.textContent = `Page ${pnum}`;
+          const cv = document.createElement("canvas");
+          cv.className = "merge-pdf-thumb-canvas";
+          wrap.appendChild(cap);
+          wrap.appendChild(cv);
+          row.appendChild(wrap);
+          await drawPdfPageThumb(pdfBytes, pnum, cv, 0.28, 160).catch(() => {});
+        }
+      }
+    });
+  }
+
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {number} maxCssW
+   */
+  async function drawPdfPageThumb(bytes, pageNum1, canvas, scale, maxCssW) {
+    const blob = await PdfJs.renderPageToJpegBlob(bytes, pageNum1, scale, 0.86);
+    const bm = await createImageBitmap(blob);
+    let w = bm.width;
+    let h = bm.height;
+    if (w > maxCssW) {
+      h = Math.round(h * (maxCssW / w));
+      w = maxCssW;
+    }
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext("2d")?.drawImage(bm, 0, 0, w, h);
+    bm.close();
+  }
+
+  /**
+   * Full-panel paginated PDF preview in the live preview column.
+   * @param {Uint8Array} bytes
+   * @param {number[]} pagesOneBasedInOrder
+   * @param {{ title?: string; docPageCount?: number }=} meta
+   */
+  async function renderPreviewPdfPagesPaginated(bytes, pagesOneBasedInOrder, meta = {}) {
+    if (!$previewHost) return;
+    const token = ++previewRenderGen;
+    clearPaginatedPreview();
+    $previewHost.classList.remove("scrollbar-frost", "overflow-y-auto", "p-4", "sm:p-5");
+    $previewHost.innerHTML = "";
+    const nDoc = meta.docPageCount ?? (await PdfJs.getPdfPageCount(bytes));
+    if (token !== previewRenderGen) return;
+    const list = pagesOneBasedInOrder.length
+      ? pagesOneBasedInOrder.filter((p) => p >= 1 && p <= nDoc)
+      : Array.from({ length: nDoc }, (_, i) => i + 1);
+    paginatedPreviewController = mountPaginatedPdfPreview($previewHost, {
+      bytes,
+      pages: list,
+      docPageCount: nDoc,
+      isStale: () => token !== previewRenderGen,
+    });
+  }
+
+  /**
+   * @param {Uint8Array} bytes
+   * @param {{ title?: string; maxPages?: number; scale?: number }=} opts
+   */
+  async function renderPreviewPdfPages(bytes, opts = {}) {
+    const n = await PdfJs.getPdfPageCount(bytes);
+    await renderPreviewPdfPagesPaginated(
+      bytes,
+      Array.from({ length: n }, (_, i) => i + 1),
+      { docPageCount: n },
+    );
+  }
+
+  /**
+   * Preview an explicit ordered list of 1-based page numbers (delete/extract/organize helpers).
+   * @param {Uint8Array} bytes
+   * @param {number[]} pagesOneBasedInOrder
+   * @param {{ title?: string; totalPages?: number }=} meta
+   */
+  async function renderPreviewPdfPagesSubset(bytes, pagesOneBasedInOrder, meta = {}) {
+    const nDoc = meta.totalPages ?? (await PdfJs.getPdfPageCount(bytes));
+    await renderPreviewPdfPagesPaginated(bytes, pagesOneBasedInOrder, {
+      docPageCount: nDoc,
+    });
+  }
+
+  /** @param {File[]} files */
+  async function renderPreviewImageFiles(files) {
+    if (!$previewHost) return;
+    const token = ++previewRenderGen;
+    clearPaginatedPreview();
+    $previewHost.innerHTML = "";
+    $previewHost.classList.add("scrollbar-frost", "overflow-y-auto", "p-4", "sm:p-5");
+    const head = document.createElement("div");
+    head.className = "preview-panel-subtitle";
+    head.textContent = `Images · ${files.length} file(s)`;
+    $previewHost.appendChild(head);
+    const useGrid = files.length > 8;
+    const strip = document.createElement("div");
+    strip.className = useGrid ? "preview-pages-grid preview-pages-grid--dense" : "preview-pages-strip";
+    $previewHost.appendChild(strip);
+    const slice = files.slice(0, useGrid ? 48 : 24);
+    for (const f of slice) {
+      if (token !== previewRenderGen) return;
+      if (!f.type.startsWith("image/")) continue;
+      const url = URL.createObjectURL(f);
+      const wrap = document.createElement("div");
+      wrap.className =
+        useGrid ? "preview-page-frame preview-page-frame--compact max-w-full" : "preview-page-frame max-w-[220px]";
+      const capEl = document.createElement("div");
+      capEl.className = "preview-page-frame-cap truncate";
+      capEl.textContent = f.name;
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = f.name;
+      img.className = useGrid
+        ? "mx-auto block max-h-32 w-full max-w-full object-contain sm:max-h-40"
+        : "block max-h-48 w-full object-contain";
+      img.onload = () => URL.revokeObjectURL(url);
+      wrap.appendChild(capEl);
+      wrap.appendChild(img);
+      strip.appendChild(wrap);
+    }
+    if (files.length > slice.length && token === previewRenderGen) {
+      const more = document.createElement("p");
+      more.className = "mt-3 text-xs font-medium text-slate-500 dark:text-white/40";
+      more.textContent = `Showing ${slice.length} of ${files.length} images in preview.`;
+      $previewHost.appendChild(more);
+    }
+  }
+
+  $form.addEventListener("change", async (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || el.type !== "file") return;
+    const tid = currentToolForPreview;
+    if (tid === "merge-pdf" || tid === "split-pdf" || tid === "pdf-reader" || INTERACTIVE_PAGE_TOOLS.has(tid)) return;
+
+    const files = [...(el.files || [])];
+    if (!files.length) return;
+
+    const firstPdf = files.find((f) => f.name.toLowerCase().endsWith(".pdf"));
+    const allImg =
+      files.length && files.every((f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif)$/i.test(f.name));
+
+    try {
+      if (firstPdf && (el.accept?.includes("pdf") || el.name === "pdf" || files.length === 1)) {
+        const bytes = new Uint8Array(await firstPdf.arrayBuffer());
+        await renderPreviewPdfPages(bytes, { title: firstPdf.name });
+      } else if (allImg || el.accept?.includes("image")) {
+        await renderPreviewImageFiles(files);
+      } else if (firstPdf) {
+        const bytes = new Uint8Array(await firstPdf.arrayBuffer());
+        await renderPreviewPdfPages(bytes, { title: firstPdf.name });
+      } else {
+        showPreviewMessage(
+          "Preview limited",
+          `${files[0].name}: choose Run to process. Thumbnails show for PDF and image inputs.`,
+        );
+      }
+    } catch {
+      showPreviewMessage("Preview", "Could not render preview for this selection.");
+    }
+  });
+
+  async function primePreviewFromFormIfPdf() {
+    if (INTERACTIVE_PAGE_TOOLS.has(currentToolForPreview)) return;
+    const inp = /** @type {HTMLInputElement | null} */ ($form.querySelector('input[type="file"][name="pdf"]'));
+    const f = inp?.files?.[0];
+    if (!f || !f.name.toLowerCase().endsWith(".pdf")) return;
+    try {
+      await renderPreviewPdfPages(new Uint8Array(await f.arrayBuffer()), { title: f.name });
+    } catch {
+      /* ignore */
+    }
+  }
 
   async function runMergePdfFromUi() {
     if (!mergePdfController) throw new Error("Merge UI not ready.");
@@ -236,9 +583,9 @@ function boot() {
     const row = document.createElement("div");
     row.className = "row merge-pdf-toolbar";
     const lbl = document.createElement("label");
-    lbl.textContent = "PDFs to merge";
+    lbl.textContent = "Merge PDFs";
     const actions = document.createElement("div");
-    actions.className = "merge-pdf-actions";
+    actions.className = "merge-pdf-actions flex flex-wrap items-center gap-2";
     const addBtn = document.createElement("button");
     addBtn.type = "button";
     addBtn.className = "merge-pdf-add";
@@ -246,34 +593,53 @@ function boot() {
     addBtn.setAttribute("aria-label", "Add PDF files");
     addBtn.innerHTML =
       '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    const previewMergedBtn = document.createElement("button");
+    previewMergedBtn.type = "button";
+    previewMergedBtn.className = "go";
+    previewMergedBtn.textContent = "Preview PDF";
+    previewMergedBtn.title = "Open merged result in a focused popup";
     const hint = document.createElement("span");
-    hint.className = "merge-pdf-hint";
-    hint.textContent =
-      "Add PDFs in one go or one-by-one. Drag thumbnails to reorder and mix pages from any file.";
+    hint.className = "merge-pdf-hint w-full sm:w-auto";
+    hint.textContent = "Use + to add files. Drag page tiles below to reorder. Full-page preview with pagination is on the right.";
     const fileInput = document.createElement("input");
     fileInput.type = "file";
     fileInput.className = "merge-pdf-file-input hidden";
     fileInput.accept = "application/pdf,.pdf";
     fileInput.multiple = true;
     actions.appendChild(addBtn);
+    actions.appendChild(previewMergedBtn);
     actions.appendChild(hint);
     row.appendChild(lbl);
     row.appendChild(actions);
     row.appendChild(fileInput);
     $form.appendChild(row);
 
-    const strip = document.createElement("div");
-    strip.className = "merge-pdf-strip";
-    strip.innerHTML = '<p class="merge-pdf-empty">No PDFs yet — tap + to add files.</p>';
-    $form.appendChild(strip);
+    const stripSection = document.createElement("div");
+    stripSection.className = "merge-order-section";
+    const stripLbl = document.createElement("label");
+    stripLbl.textContent = "Page order (drag to reorder)";
+    stripSection.appendChild(stripLbl);
+    const stripHost = document.createElement("div");
+    stripHost.className = "merge-pdf-strip merge-order-strip";
+    stripSection.appendChild(stripHost);
+    $form.appendChild(stripSection);
 
     /** @type {{ bytes: Uint8Array, name: string, pageCount: number }[]} */
     const sources = [];
     /** @type {{ si: number, pi: number }[]} */
     let order = [];
     let stripGen = 0;
+    let mergePreviewIndex = 0;
 
     addBtn.addEventListener("click", () => fileInput.click());
+    previewMergedBtn.addEventListener("click", async () => {
+      try {
+        const bytes = await buildMergePdfBytes();
+        await openPdfPreviewModal(bytes, "Merged PDF (preview)");
+      } catch (e) {
+        $status.textContent = "Error: " + (e instanceof Error ? e.message : String(e));
+      }
+    });
     fileInput.addEventListener("change", async () => {
       const files = [...fileInput.files];
       fileInput.value = "";
@@ -302,21 +668,35 @@ function boot() {
     async function renderThumb(bytes, pageNum1, canvas) {
       const blob = await PdfJs.renderPageToJpegBlob(bytes, pageNum1, 0.2, 0.82);
       const bm = await createImageBitmap(blob);
-      const maxW = 92;
+      const maxW = 112;
       const w = Math.min(maxW, bm.width);
       const h = Math.round(w * (bm.height / bm.width));
       canvas.width = w;
       canvas.height = h;
-      canvas.getContext("2d").drawImage(bm, 0, 0, w, h);
+      canvas.getContext("2d")?.drawImage(bm, 0, 0, w, h);
       bm.close();
+    }
+
+    async function buildMergePdfBytes() {
+      if (sources.length === 0) throw new Error("Add at least one PDF with +.");
+      if (order.length === 0) throw new Error("No pages to merge.");
+      const { PDFDocument } = pl();
+      const docs = await Promise.all(sources.map((s) => PDFDocument.load(s.bytes)));
+      const out = await PDFDocument.create();
+      for (const { si, pi } of order) {
+        const [p] = await out.copyPages(docs[si], [pi]);
+        out.addPage(p);
+      }
+      return new Uint8Array(await out.save());
     }
 
     async function renderStrip() {
       const myGen = ++stripGen;
-      strip.innerHTML = "";
+      stripHost.innerHTML = "";
 
       if (order.length === 0) {
-        strip.innerHTML = '<p class="merge-pdf-empty">No PDFs yet — tap + to add files.</p>';
+        stripHost.innerHTML = '<p class="merge-pdf-empty">Tap + to add PDFs. Drag tiles here to set merge order.</p>';
+        renderMergePaginatedPreview(myGen);
         return;
       }
 
@@ -336,7 +716,7 @@ function boot() {
         cv.className = "merge-pdf-thumb-canvas";
         wrap.appendChild(cap);
         wrap.appendChild(cv);
-        strip.appendChild(wrap);
+        stripHost.appendChild(wrap);
         tasks.push(
           renderThumb(sources[si].bytes, pi + 1, cv).catch(() => {
             const ctx = cv.getContext("2d");
@@ -352,7 +732,38 @@ function boot() {
       }
       await Promise.all(tasks);
       if (myGen !== stripGen) return;
-      wireDragDrop(strip, myGen);
+      wireDragDrop(stripHost, myGen);
+      renderMergePaginatedPreview(myGen);
+    }
+
+    function renderMergePaginatedPreview(stripGenAtCall) {
+      if (!$previewHost) return;
+      const token = ++previewRenderGen;
+      clearPaginatedPreview();
+      $previewHost.classList.remove("scrollbar-frost", "overflow-y-auto", "p-4", "sm:p-5");
+
+      if (!order.length) {
+        $previewHost.innerHTML = "";
+        const box = document.createElement("div");
+        box.className = "preview-welcome";
+        box.innerHTML =
+          '<p class="preview-welcome-title">No preview yet</p><p class="preview-welcome-hint">Add PDFs with + on the left. Each merged page appears here full-size — use pagination below to browse.</p>';
+        $previewHost.appendChild(box);
+        return;
+      }
+
+      mergePreviewIndex = Math.min(mergePreviewIndex, order.length - 1);
+      const pageRefs = order.map(({ si, pi }, idx) => ({
+        bytes: sources[si].bytes,
+        pageNum: pi + 1,
+        label: `Output #${idx + 1} · ${sources[si].name.replace(/\.pdf$/i, "")} p.${pi + 1}`,
+      }));
+
+      paginatedPreviewController = mountPaginatedPdfPreview($previewHost, {
+        pageRefs,
+        isStale: () => token !== previewRenderGen || stripGenAtCall !== stripGen,
+      });
+      paginatedPreviewController.goTo(mergePreviewIndex);
     }
 
     function wireDragDrop(container, gen) {
@@ -385,69 +796,439 @@ function boot() {
           const from = parseInt(e.dataTransfer.getData("text/plain"), 10);
           const to = parseInt(el.dataset.orderIndex, 10);
           if (Number.isNaN(from) || Number.isNaN(to) || from === to) return;
+          mergePreviewIndex = to;
           const [item] = order.splice(from, 1);
           order.splice(to, 0, item);
-          renderStrip();
+          void renderStrip();
         });
       });
     }
 
+    void renderStrip();
+
     return {
       async runMerge() {
-        if (sources.length === 0) throw new Error("Add at least one PDF with +.");
-        if (order.length === 0) throw new Error("No pages to merge.");
-        const { PDFDocument } = pl();
-        $status.textContent = "Loading PDFs…";
-        const docs = await Promise.all(sources.map((s) => PDFDocument.load(s.bytes)));
-        const out = await PDFDocument.create();
-        let i = 0;
-        for (const { si, pi } of order) {
-          i++;
-          $status.textContent = `Merging page ${i} / ${order.length}…`;
-          const [p] = await out.copyPages(docs[si], [pi]);
-          out.addPage(p);
-        }
+        const bytes = await buildMergePdfBytes();
         $status.textContent = "";
-        downloadBlob(await out.save(), "merged.pdf", "application/pdf");
+        downloadBlob(bytes, "merged.pdf", "application/pdf");
       },
     };
   }
 
-  async function runSplitRange() {
-    const { PDFDocument } = pl();
-    const file = ui.getInput("pdf").files[0];
-    if (!file) throw new Error("Pick a PDF.");
-    const mode = ui.getInput("splitmode").value;
-    const src = await PDFDocument.load(await file.arrayBuffer());
-    const n = src.getPageCount();
-    if (mode === "each") {
-      for (let i = 0; i < n; i++) {
-        const out = await PDFDocument.create();
-        const [c] = await out.copyPages(src, [i]);
-        out.addPage(c);
-        downloadBlob(await out.save(), `page-${i + 1}.pdf`, "application/pdf");
-        await new Promise((r) => setTimeout(r, 100));
+  function setupSplitPdfUi() {
+    const wrap = document.createElement("div");
+    wrap.className = "split-pdf-ui";
+
+    const fileRow = document.createElement("div");
+    fileRow.className = "row split-pdf-toolbar";
+    fileRow.innerHTML = `<label>PDF to split</label><input type="file" name="splitpdf" accept="application/pdf,.pdf" />`;
+    const fileInput = /** @type {HTMLInputElement} */ (fileRow.querySelector('input[name="splitpdf"]'));
+    wrap.appendChild(fileRow);
+
+    const head = document.createElement("div");
+    head.className = "split-pdf-head";
+    const addSectionBtn = document.createElement("button");
+    addSectionBtn.type = "button";
+    addSectionBtn.className = "split-pdf-add-section";
+    addSectionBtn.textContent = "+ Add part";
+    addSectionBtn.title = "Add another output PDF (split part)";
+    addSectionBtn.setAttribute("aria-label", "Add split part");
+    const previewSplitBtn = document.createElement("button");
+    previewSplitBtn.type = "button";
+    previewSplitBtn.className = "go";
+    previewSplitBtn.textContent = "Preview split";
+    previewSplitBtn.title = "Popup with Part 1, Part 2, … thumbnails";
+    const hint = document.createElement("span");
+    hint.className = "split-pdf-hint-inline";
+    hint.textContent =
+      "Each part becomes one downloaded PDF. Drag thumbnails from “All pages” into the parts above; order inside a part is kept.";
+    head.appendChild(addSectionBtn);
+    head.appendChild(previewSplitBtn);
+    head.appendChild(hint);
+    wrap.appendChild(head);
+
+    const sectionsEl = document.createElement("div");
+    sectionsEl.className = "split-pdf-sections";
+    wrap.appendChild(sectionsEl);
+
+    const poolWrap = document.createElement("div");
+    poolWrap.className = "split-pdf-pool";
+    const poolLbl = document.createElement("span");
+    poolLbl.className = "split-pdf-pool-label";
+    poolLbl.textContent = "All pages";
+    const poolStrip = document.createElement("div");
+    poolStrip.className = "merge-pdf-strip";
+    poolWrap.appendChild(poolLbl);
+    poolWrap.appendChild(poolStrip);
+    wrap.appendChild(poolWrap);
+
+    $form.appendChild(wrap);
+
+    const SPLIT_DND = "application/x-pdf-toolkit-split";
+
+    /** @type {Uint8Array | null} */
+    let pdfBytes = null;
+    let pageCount = 0;
+    /** @type {number[]} */
+    let pool = [];
+    /** @type {number[][]} */
+    let sections = [[], []];
+    let renderGen = 0;
+
+    previewSplitBtn.addEventListener("click", async () => {
+      try {
+        await openSplitPartsPreviewModal(pdfBytes, sections, pool.length);
+      } catch (e) {
+        $status.textContent = "Error: " + (e instanceof Error ? e.message : String(e));
       }
-      return;
+    });
+
+    /**
+     * @param {{ type: 'pool'; i: number } | { type: 'sec'; si: number; i: number }} from
+     * @param {{ type: 'pool'; i: number } | { type: 'sec'; si: number; i: number }} to
+     */
+    function movePage(from, to) {
+      let page;
+      if (from.type === "pool") {
+        page = pool[from.i];
+        if (page === undefined) return;
+        pool.splice(from.i, 1);
+      } else {
+        page = sections[from.si][from.i];
+        if (page === undefined) return;
+        sections[from.si].splice(from.i, 1);
+      }
+
+      let insertAt = to.i;
+      const sameStrip =
+        from.type === to.type && (from.type === "pool" || (from.type === "sec" && from.si === to.si));
+      if (sameStrip && from.i < to.i) insertAt--;
+
+      if (to.type === "pool") {
+        pool.splice(insertAt, 0, page);
+      } else {
+        if (!sections[to.si]) return;
+        sections[to.si].splice(insertAt, 0, page);
+      }
     }
-    const ranges = String(ui.getInput("ranges").value)
-      .split(/[\n;]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    let part = 1;
-    for (const r of ranges) {
-      const pages = parsePageList(r.replace(/\s/g, "")).filter((p) => p <= n);
-      if (!pages.length) continue;
-      const out = await PDFDocument.create();
-      const idx = pages.map((p) => p - 1);
-      const copied = await out.copyPages(src, idx);
-      copied.forEach((p) => out.addPage(p));
-      downloadBlob(await out.save(), `part-${part++}.pdf`, "application/pdf");
-      await new Promise((res) => setTimeout(res, 120));
+
+    fileInput.addEventListener("change", async () => {
+      const f = fileInput.files?.[0];
+      if (!f) return;
+      pdfBytes = new Uint8Array(await f.arrayBuffer());
+      pageCount = await PdfJs.getPdfPageCount(pdfBytes);
+      pool = Array.from({ length: pageCount }, (_, j) => j + 1);
+      sections = [[], []];
+      await renderAll();
+      $status.textContent = "";
+    });
+
+    addSectionBtn.addEventListener("click", () => {
+      sections.push([]);
+      void renderAll();
+    });
+
+    function removeSection(si) {
+      if (sections.length <= 2) return;
+      pool.push(...sections[si]);
+      sections.splice(si, 1);
+      void renderAll();
     }
+
+    async function renderThumb(pageNum1, canvas) {
+      if (!pdfBytes) return;
+      const blob = await PdfJs.renderPageToJpegBlob(pdfBytes, pageNum1, 0.2, 0.82);
+      const bm = await createImageBitmap(blob);
+      const maxW = 92;
+      const w = Math.min(maxW, bm.width);
+      const h = Math.round(w * (bm.height / bm.width));
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext("2d")?.drawImage(bm, 0, 0, w, h);
+      bm.close();
+    }
+
+    /**
+     * @param {number} page
+     * @param {{ type: 'pool'; i: number } | { type: 'sec'; si: number; i: number }} loc
+     */
+    function makeThumb(page, loc) {
+      const el = document.createElement("div");
+      el.className = "merge-pdf-thumb";
+      el.draggable = true;
+      el.dataset.page = String(page);
+      if (loc.type === "pool") {
+        el.dataset.zone = "pool";
+        el.dataset.idx = String(loc.i);
+      } else {
+        el.dataset.zone = "section";
+        el.dataset.si = String(loc.si);
+        el.dataset.idx = String(loc.i);
+      }
+      const cap = document.createElement("div");
+      cap.className = "merge-pdf-thumb-cap";
+      cap.textContent = `Page ${page}`;
+      const cv = document.createElement("canvas");
+      cv.className = "merge-pdf-thumb-canvas";
+      el.appendChild(cap);
+      el.appendChild(cv);
+      return el;
+    }
+
+    async function syncSplitPreviewPanel(gen) {
+      if (!$previewHost) return;
+      const token = ++previewRenderGen;
+      clearPaginatedPreview();
+      $previewHost.classList.remove("scrollbar-frost", "overflow-y-auto", "p-4", "sm:p-5");
+
+      if (!pdfBytes || !pageCount) {
+        $previewHost.innerHTML = "";
+        const box = document.createElement("div");
+        box.className = "preview-welcome";
+        box.innerHTML =
+          '<p class="preview-welcome-title">No preview yet</p><p class="preview-welcome-hint">Choose a PDF on the left. Each page appears here full-size — use pagination to browse while you assign parts.</p>';
+        $previewHost.appendChild(box);
+        return;
+      }
+
+      paginatedPreviewController = mountPaginatedPdfPreview($previewHost, {
+        bytes: pdfBytes,
+        pages: Array.from({ length: pageCount }, (_, i) => i + 1),
+        docPageCount: pageCount,
+        isStale: () => token !== previewRenderGen || gen !== renderGen,
+      });
+    }
+
+    async function renderAll() {
+      const gen = ++renderGen;
+      sectionsEl.innerHTML = "";
+
+      for (let si = 0; si < sections.length; si++) {
+        const box = document.createElement("div");
+        box.className = "split-pdf-section";
+        const headEl = document.createElement("div");
+        headEl.className = "split-pdf-section-head";
+        const title = document.createElement("span");
+        title.textContent = `Part ${si + 1} · ${sections[si].length} pg`;
+        headEl.appendChild(title);
+        if (sections.length > 2) {
+          const rm = document.createElement("button");
+          rm.type = "button";
+          rm.className = "split-pdf-section-remove";
+          rm.textContent = "Remove";
+          rm.setAttribute("aria-label", `Remove part ${si + 1} and return its pages to All pages`);
+          rm.addEventListener("click", () => removeSection(si));
+          headEl.appendChild(rm);
+        }
+        const body = document.createElement("div");
+        body.className = "split-pdf-section-body";
+        body.dataset.zone = "section";
+        body.dataset.si = String(si);
+        body.dataset.dropEmpty = "1";
+        if (sections[si].length === 0) {
+          const ph = document.createElement("p");
+          ph.className = "split-pdf-section-empty-hint";
+          ph.textContent = "Drop pages here";
+          body.appendChild(ph);
+        } else {
+          for (let ii = 0; ii < sections[si].length; ii++) {
+            const p = sections[si][ii];
+            body.appendChild(makeThumb(p, { type: "sec", si, i: ii }));
+          }
+        }
+        box.appendChild(headEl);
+        box.appendChild(body);
+        sectionsEl.appendChild(box);
+      }
+
+      poolStrip.innerHTML = "";
+      if (!pageCount || !pdfBytes) {
+        poolStrip.innerHTML = '<p class="merge-pdf-empty">Pick a PDF to load page previews.</p>';
+      } else if (pool.length === 0) {
+        poolStrip.innerHTML = '<p class="merge-pdf-empty">All pages are assigned to parts above.</p>';
+      } else {
+        for (let pi = 0; pi < pool.length; pi++) {
+          const p = pool[pi];
+          poolStrip.appendChild(makeThumb(p, { type: "pool", i: pi }));
+        }
+      }
+
+      const tasks = [];
+      sectionsEl.querySelectorAll(".merge-pdf-thumb").forEach((thumb) => {
+        const cv = thumb.querySelector("canvas");
+        const pg = parseInt(thumb.dataset.page || "0", 10);
+        if (cv && pg) tasks.push(renderThumb(pg, cv).catch(() => {}));
+      });
+      poolStrip.querySelectorAll(".merge-pdf-thumb").forEach((thumb) => {
+        const cv = thumb.querySelector("canvas");
+        const pg = parseInt(thumb.dataset.page || "0", 10);
+        if (cv && pg) tasks.push(renderThumb(pg, cv).catch(() => {}));
+      });
+      await Promise.all(tasks);
+      if (gen !== renderGen) return;
+      wireSplitDnD(gen);
+      await syncSplitPreviewPanel(gen);
+    }
+
+    /**
+     * @param {DragEvent} e
+     * @returns {null | { type: 'pool'; i: number } | { type: 'sec'; si: number; i: number }}
+     */
+    function readFromPayload(e) {
+      try {
+        const raw = e.dataTransfer?.getData(SPLIT_DND) || e.dataTransfer?.getData("text/plain") || "";
+        const o = JSON.parse(raw);
+        if (o?.type === "pool" && Number.isInteger(o.i)) return { type: "pool", i: o.i };
+        if (o?.type === "sec" && Number.isInteger(o.si) && Number.isInteger(o.i)) return { type: "sec", si: o.si, i: o.i };
+      } catch {
+        /* ignore */
+      }
+      return null;
+    }
+
+    function wireSplitDnD(gen) {
+      const thumbs = [...$form.querySelectorAll(".split-pdf-ui .merge-pdf-thumb")];
+      const bodies = [...$form.querySelectorAll(".split-pdf-section-body")];
+
+      thumbs.forEach((el) => {
+        el.addEventListener("dragstart", (e) => {
+          const zone = el.dataset.zone;
+          const idx = parseInt(el.dataset.idx || "-1", 10);
+          const payload =
+            zone === "pool"
+              ? { type: "pool", i: idx }
+              : { type: "sec", si: parseInt(el.dataset.si || "0", 10), i: idx };
+          e.dataTransfer?.setData(SPLIT_DND, JSON.stringify(payload));
+          e.dataTransfer?.setData("text/plain", JSON.stringify(payload));
+          e.dataTransfer.effectAllowed = "move";
+          el.classList.add("merge-pdf-thumb--dragging");
+        });
+        el.addEventListener("dragend", () => {
+          el.classList.remove("merge-pdf-thumb--dragging");
+          $form.querySelectorAll(".merge-pdf-thumb--over").forEach((n) => n.classList.remove("merge-pdf-thumb--over"));
+          $form.querySelectorAll(".split-pdf-section--droptarget").forEach((n) => n.classList.remove("split-pdf-section--droptarget"));
+        });
+        el.addEventListener("dragenter", (e) => {
+          e.preventDefault();
+          el.classList.add("merge-pdf-thumb--over");
+        });
+        el.addEventListener("dragleave", () => {
+          el.classList.remove("merge-pdf-thumb--over");
+        });
+        el.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+        });
+        el.addEventListener("drop", (e) => {
+          e.preventDefault();
+          el.classList.remove("merge-pdf-thumb--over");
+          if (gen !== renderGen) return;
+          const from = readFromPayload(e);
+          if (!from) return;
+          const zone = el.dataset.zone;
+          const to =
+            zone === "pool"
+              ? { type: "pool", i: parseInt(el.dataset.idx || "0", 10) }
+              : { type: "sec", si: parseInt(el.dataset.si || "0", 10), i: parseInt(el.dataset.idx || "0", 10) };
+          if (
+            from.type === to.type &&
+            (from.type === "pool"
+              ? from.i === to.i
+              : from.si === to.si && from.i === to.i)
+          ) {
+            return;
+          }
+          movePage(from, to);
+          renderAll();
+        });
+      });
+
+      bodies.forEach((body) => {
+        body.addEventListener("dragenter", (e) => {
+          e.preventDefault();
+          body.classList.add("split-pdf-section--droptarget");
+        });
+        body.addEventListener("dragleave", (e) => {
+          if (e.relatedTarget && body.contains(/** @type {Node} */ (e.relatedTarget))) return;
+          body.classList.remove("split-pdf-section--droptarget");
+        });
+        body.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+        });
+        body.addEventListener("drop", (e) => {
+          e.preventDefault();
+          body.classList.remove("split-pdf-section--droptarget");
+          if (gen !== renderGen) return;
+          const from = readFromPayload(e);
+          if (!from) return;
+          const target = /** @type {HTMLElement} */ (e.target);
+          if (target.closest(".merge-pdf-thumb")) return;
+          const si = parseInt(body.dataset.si || "0", 10);
+          const to = { type: /** @type {"sec"} */ ("sec"), si, i: sections[si].length };
+          movePage(from, to);
+          void renderAll();
+        });
+      });
+    }
+
+    const onPoolStripOver = (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+    };
+    poolStrip.addEventListener("dragenter", onPoolStripOver);
+    poolStrip.addEventListener("dragover", onPoolStripOver);
+    poolStrip.addEventListener("drop", (e) => {
+      const t = e.target;
+      if (t instanceof Element && t.closest(".merge-pdf-thumb")) return;
+      e.preventDefault();
+      const from = readFromPayload(e);
+      if (!from) return;
+      const to = { type: /** @type {"pool"} */ ("pool"), i: pool.length };
+      movePage(from, to);
+      void renderAll();
+    });
+
+    void renderAll();
+
+    return {
+      async runSplit() {
+        const { PDFDocument } = pl();
+        if (!pdfBytes || !pageCount) throw new Error("Pick a PDF first.");
+        if (pool.length) {
+          throw new Error(
+            `Assign every page to a part (${pool.length} still in “All pages”). Drag thumbnails into Part 1, Part 2, …`,
+          );
+        }
+        const nonEmpty = sections.map((s, i) => ({ i, pages: s })).filter((x) => x.pages.length);
+        if (!nonEmpty.length) throw new Error('Add pages to at least one part (drag from “All pages”).');
+
+        const src = await PDFDocument.load(pdfBytes);
+        let built = 0;
+        for (let sidx = 0; sidx < sections.length; sidx++) {
+          const pages = sections[sidx];
+          if (!pages.length) continue;
+          built++;
+          $status.textContent = `Building part ${built}…`;
+          const out = await PDFDocument.create();
+          const idx0 = pages.map((p) => p - 1);
+          const copied = await out.copyPages(src, idx0);
+          copied.forEach((p) => out.addPage(p));
+          downloadBlob(await out.save(), `split-part-${sidx + 1}.pdf`, "application/pdf");
+          await new Promise((r) => setTimeout(r, 80));
+        }
+        $status.textContent = "";
+        return `Created ${nonEmpty.length} PDF(s) — check downloads.`;
+      },
+    };
   }
 
-  async function runRotateAdv() {
+  async function runSplitPdfFromUi() {
+    if (!splitPdfController) throw new Error("Split UI not ready.");
+    return splitPdfController.runSplit();
+  }
+
+  async function buildRotatedPdfBytes() {
     const { PDFDocument, degrees } = pl();
     const file = ui.getInput("pdf").files[0];
     if (!file) throw new Error("Pick a PDF.");
@@ -469,7 +1250,11 @@ function boot() {
         page.setRotation(degrees(cur + add));
       });
     }
-    downloadBlob(await src.save(), "rotated.pdf", "application/pdf");
+    return new Uint8Array(await src.save());
+  }
+
+  async function runRotateAdv() {
+    downloadBlob(await buildRotatedPdfBytes(), "rotated.pdf", "application/pdf");
   }
 
   /** Re-save via page copy: normalizes structure, often drops unused objects. */
@@ -679,25 +1464,6 @@ function boot() {
     downloadBlob(await src.save(), "signed-draw.pdf", "application/pdf");
   }
 
-  async function runEditImage() {
-    const { PDFDocument } = pl();
-    const pdfF = ui.getInput("pdf").files[0];
-    const imgF = ui.getInput("img").files[0];
-    if (!pdfF || !imgF) throw new Error("Pick PDF and image.");
-    const buf = await imgF.arrayBuffer();
-    const src = await PDFDocument.load(await pdfF.arrayBuffer());
-    const page = src.getPage(parseInt(ui.getInput("epage").value, 10) - 1 || 0);
-    let im = imgF.name.toLowerCase().endsWith(".png")
-      ? await src.embedPng(buf)
-      : await src.embedJpg(buf);
-    const x = parseFloat(ui.getInput("ex").value) || 72;
-    const y = parseFloat(ui.getInput("ey").value) || 72;
-    const w = parseFloat(ui.getInput("ew").value) || im.width * 0.5;
-    const h = (im.height / im.width) * w;
-    page.drawImage(im, { x, y, width: w, height: h });
-    downloadBlob(await src.save(), "edited-image.pdf", "application/pdf");
-  }
-
   async function runPdfToJpg() {
     const file = ui.getInput("pdf").files[0];
     if (!file) throw new Error("Pick a PDF.");
@@ -889,6 +1655,30 @@ function boot() {
     downloadBlob(out, "protected.pdf", "application/pdf");
   }
 
+  function wireInteractiveTool(setupFn) {
+    return {
+      setup() {
+        pageToolController = setupFn({
+          form: $form,
+          previewHost: $previewHost,
+          goButton: $go,
+          getPdfLib: pl,
+          PdfJs,
+          parsePageList,
+          parseOrder,
+          downloadBlob,
+          renderSubset: renderPreviewPdfPagesSubset,
+          renderFullPreview: renderPreviewPdfPages,
+          openPdfPreview: openPdfPreviewModal,
+        });
+      },
+      run: async () => {
+        if (!pageToolController) throw new Error("Tool UI not ready.");
+        await pageToolController.run();
+      },
+    };
+  }
+
   const TOOLS = {
     "compress-pdf": {
       title: "Compress PDF",
@@ -936,7 +1726,7 @@ function boot() {
     },
     "merge-pdf": {
       title: "Merge PDF",
-      subtitle: "Add PDFs with + (batch or one-by-one). Drag page thumbnails to reorder and mix pages across files.",
+      subtitle: "Left: + add files, drag tiles to reorder. Right: full-page preview with pagination. Run downloads the merged PDF.",
       setup() {
         mergePdfController = setupMergePdfUi();
       },
@@ -944,20 +1734,16 @@ function boot() {
     },
     "split-pdf": {
       title: "Split PDF",
-      subtitle: "Every page, or ranges per line (1-3, 5, 8-10).",
+      subtitle:
+        "Drag pages into parts on the left. Right: full-page preview with pagination. Run when every page is assigned.",
       setup() {
-        ui.addFileRow("PDF", ".pdf", false, "pdf");
-        ui.addSelectRow("Mode", "splitmode", [
-          { value: "each", label: "One PDF per page" },
-          { value: "range", label: "Ranges → multiple PDFs" },
-        ]);
-        ui.addTextAreaRow("Ranges (one group per line)", "ranges", "1-3\n5-7");
+        splitPdfController = setupSplitPdfUi();
       },
-      run: runSplitRange,
+      run: runSplitPdfFromUi,
     },
     "rotate-pdf": {
       title: "Rotate PDF",
-      subtitle: "All pages same angle, or per-page map.",
+      subtitle: "All pages same angle, or per-page map. Use Preview rotated PDF for a blurred-backdrop popup.",
       setup() {
         ui.addFileRow("PDF", ".pdf", false, "pdf");
         ui.addSelectRow("Mode", "rmode", [
@@ -970,192 +1756,75 @@ function boot() {
           { value: "270", label: "270°" },
         ]);
         ui.addTextAreaRow("Per-page (e.g. 1-3:90)", "perpage", "1:90");
+        const prevRot = document.createElement("div");
+        prevRot.className = "row";
+        const rb = document.createElement("button");
+        rb.type = "button";
+        rb.className = "go";
+        rb.textContent = "Preview rotated PDF";
+        rb.onclick = async () => {
+          try {
+            $status.textContent = "";
+            await openPdfPreviewModal(await buildRotatedPdfBytes(), "Rotated PDF (preview)");
+          } catch (e) {
+            $status.textContent = "Error: " + (e instanceof Error ? e.message : String(e));
+          }
+        };
+        prevRot.appendChild(rb);
+        $form.appendChild(prevRot);
       },
       run: runRotateAdv,
     },
     "delete-pdf-pages": {
       title: "Delete PDF pages",
-      setup() {
-        ui.addFileRow("PDF", ".pdf", false, "pdf");
-        ui.addTextRow("Remove", "pages", "2,5-7");
-      },
-      run: async () => {
-        const { PDFDocument } = pl();
-        const file = ui.getInput("pdf").files[0];
-        const remove = new Set(parsePageList(ui.getInput("pages").value));
-        const src = await PDFDocument.load(await file.arrayBuffer());
-        const n = src.getPageCount();
-        const keep = [...Array(n)].map((_, i) => i).filter((i) => !remove.has(i + 1));
-        if (!keep.length) throw new Error("Cannot remove all.");
-        const out = await PDFDocument.create();
-        (await out.copyPages(src, keep)).forEach((p) => out.addPage(p));
-        downloadBlob(await out.save(), "deleted.pdf", "application/pdf");
-      },
+      subtitle: "Remove pages with live preview, Undo/Redo, then confirm and Run to download.",
+      ...wireInteractiveTool(setupDeletePdfTool),
     },
     "extract-pdf-pages": {
       title: "Extract PDF pages",
-      setup() {
-        ui.addFileRow("PDF", ".pdf", false, "pdf");
-        ui.addTextRow("Keep", "pages", "1-3,8");
-      },
-      run: async () => {
-        const { PDFDocument } = pl();
-        const file = ui.getInput("pdf").files[0];
-        const pick = new Set(parsePageList(ui.getInput("pages").value));
-        const src = await PDFDocument.load(await file.arrayBuffer());
-        const n = src.getPageCount();
-        const idx = [...pick].filter((p) => p <= n).map((p) => p - 1);
-        const out = await PDFDocument.create();
-        (await out.copyPages(src, idx)).forEach((p) => out.addPage(p));
-        downloadBlob(await out.save(), "extracted.pdf", "application/pdf");
-      },
+      subtitle: "Keep selected pages only — preview hides the rest. Undo/Redo, confirm, then download.",
+      ...wireInteractiveTool(setupExtractPdfTool),
     },
     "organize-pdf": {
       title: "Organize PDF",
-      subtitle: "Comma list or visual board.",
-      setup() {
-        ui.addFileRow("PDF", ".pdf", false, "pdf");
-        ui.addTextRow("New order", "order", "3,1,2");
-        const a = document.createElement("a");
-        a.href = "organize.html";
-        a.textContent = "Open drag-and-drop organizer";
-        a.className = "row";
-        $form.appendChild(a);
-      },
-      run: async () => {
-        const { PDFDocument } = pl();
-        const file = ui.getInput("pdf").files[0];
-        const src = await PDFDocument.load(await file.arrayBuffer());
-        const order = parseOrder(ui.getInput("order").value, src.getPageCount());
-        const out = await PDFDocument.create();
-        (await out.copyPages(src, order)).forEach((p) => out.addPage(p));
-        downloadBlob(await out.save(), "reordered.pdf", "application/pdf");
-      },
+      subtitle: "Drag page tiles to reorder, Preview order in the right panel, confirm, then download.",
+      ...wireInteractiveTool(setupOrganizePdfTool),
     },
     "edit-pdf": {
       title: "Edit PDF (image overlay)",
-      subtitle: "Place a PNG/JPEG on a chosen page.",
-      setup() {
-        ui.addFileRow("PDF", ".pdf", false, "pdf");
-        ui.addFileRow("Image", "image/png,image/jpeg", false, "img");
-        ui.addTextRow("Page", "epage", "1");
-        ui.addTextRow("X", "ex", "72");
-        ui.addTextRow("Y", "ey", "72");
-        ui.addTextRow("Width", "ew", "200");
-      },
-      run: runEditImage,
+      subtitle:
+        "Cover box + replacement text for visual ‘edits’, plus image/text overlays. Preview in popup or the right column.",
+      ...wireInteractiveTool(setupEditPdfTool),
     },
     "pdf-annotator": {
       title: "PDF annotator",
-      subtitle: "Load a page into the stack, draw on the dashed overlay, then Run.",
-      setup() {
-        ui.addFileRow("PDF", ".pdf", false, "pdf");
-        ui.addTextRow("Page #", "apage", "1");
-        ui.addTextRow("Render scale", "ascale", "2");
-        const load = document.createElement("button");
-        load.type = "button";
-        load.textContent = "Load page into canvas";
-        load.onclick = async () => {
-          const file = ui.getInput("pdf").files[0];
-          if (!file) return;
-          const bytes = await file.arrayBuffer();
-          const pn = parseInt(ui.getInput("apage").value, 10) || 1;
-          const sc = parseFloat(ui.getInput("ascale").value) || 2;
-          const blob = await PdfJs.renderPageToJpegBlob(bytes, pn, sc, 0.92);
-          const bm = await createImageBitmap(blob);
-          const bg = document.getElementById("bg");
-          const ink = document.getElementById("ink");
-          const w = Math.min(880, bm.width);
-          const h = Math.round(w * (bm.height / bm.width));
-          bg.width = ink.width = w;
-          bg.height = ink.height = h;
-          bg.getContext("2d").drawImage(bm, 0, 0, w, h);
-          ink.getContext("2d").clearRect(0, 0, w, h);
-        };
-        $form.appendChild(load);
-        const box = document.createElement("div");
-        box.className = "row";
-        box.style.cssText = "position:relative;width:fit-content;";
-        box.innerHTML =
-          '<canvas id="bg" style="display:block;border:1px solid #444"></canvas><canvas id="ink" style="position:absolute;left:0;top:0;border:1px dashed #666;pointer-events:auto"></canvas>';
-        $form.appendChild(box);
-        const inkEl = () => document.getElementById("ink");
-        let drawing = false;
-        let lx = 0,
-          ly = 0;
-        box.addEventListener("mousedown", (e) => {
-          const ink = inkEl();
-          if (!ink.width) return;
-          const r = ink.getBoundingClientRect();
-          drawing = true;
-          lx = e.clientX - r.left;
-          ly = e.clientY - r.top;
-          const ctx = ink.getContext("2d");
-          ctx.beginPath();
-          ctx.moveTo(lx, ly);
-        });
-        box.addEventListener("mouseup", () => (drawing = false));
-        box.addEventListener("mousemove", (e) => {
-          if (!drawing) return;
-          const ink = inkEl();
-          const r = ink.getBoundingClientRect();
-          const ctx = ink.getContext("2d");
-          ctx.strokeStyle = "#d40000";
-          ctx.lineWidth = 3;
-          ctx.lineCap = "round";
-          const x = e.clientX - r.left;
-          const y = e.clientY - r.top;
-          ctx.lineTo(x, y);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-        });
-      },
-      run: async () => {
-        const { PDFDocument } = pl();
-        const file = ui.getInput("pdf").files[0];
-        const bg = document.getElementById("bg");
-        const ink = document.getElementById("ink");
-        if (!file || !bg?.width) throw new Error('Click "Load page into canvas" first.');
-        const merged = document.createElement("canvas");
-        merged.width = bg.width;
-        merged.height = bg.height;
-        const m = merged.getContext("2d");
-        m.drawImage(bg, 0, 0);
-        m.drawImage(ink, 0, 0);
-        const pngBlob = await new Promise((res) => merged.toBlob(res, "image/png"));
-        const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
-        const src = await PDFDocument.load(await file.arrayBuffer());
-        const n = src.getPageCount();
-        const p0 = (parseInt(ui.getInput("apage").value, 10) || 1) - 1;
-        if (p0 < 0 || p0 >= n) throw new Error("Bad page #.");
-        const out = await PDFDocument.create();
-        const embeddedFinal = await out.embedPng(pngBytes);
-        for (let i = 0; i < p0; i++) {
-          const [c] = await out.copyPages(src, [i]);
-          out.addPage(c);
-        }
-        const newPage = out.addPage([embeddedFinal.width, embeddedFinal.height]);
-        newPage.drawImage(embeddedFinal, { x: 0, y: 0, width: embeddedFinal.width, height: embeddedFinal.height });
-        for (let i = p0 + 1; i < n; i++) {
-          const [c] = await out.copyPages(src, [i]);
-          out.addPage(c);
-        }
-        downloadBlob(await out.save(), "annotated.pdf", "application/pdf");
-      },
+      subtitle:
+        "Markup canvas lives in the wide preview column; popup shows the exported PDF. Highlight, draw, notes, stamps, and more.",
+      ...wireInteractiveTool(setupAnnotatorPdfTool),
     },
     "pdf-reader": {
       title: "PDF reader",
-      subtitle: "Pick a PDF below — pages render here with in-document search. No second tab.",
+      subtitle: "Open a PDF and search on the left. The right column is full-screen page view with pagination.",
       setup() {
         ui.hideNote();
         $go.classList.add("hidden");
-        const wrap = document.createElement("div");
-        $form.appendChild(wrap);
-        pdfReaderTeardown = mountPdfReaderUi(wrap, { showToolkitLink: false });
+        ui.addFileRow("PDF", ".pdf", false, "pdf");
+        const searchRow = document.createElement("div");
+        searchRow.className = "row";
+        searchRow.innerHTML =
+          '<label>Search text</label><input type="search" name="readersearch" placeholder="Jump to pages containing…" />';
+        $form.appendChild(searchRow);
+        const fileInp = /** @type {HTMLInputElement} */ ($form.querySelector('input[name="pdf"]'));
+        const searchInp = /** @type {HTMLInputElement} */ ($form.querySelector('input[name="readersearch"]'));
+        if (!$previewHost) throw new Error("Preview host missing");
+        pdfReaderTeardown = mountPdfReaderUi($previewHost, {
+          chromeless: true,
+          fileInput: fileInp,
+          searchInput: searchInp,
+        });
       },
       run: async () =>
-        "Choose a PDF file in the reader above. Use search to highlight pages that contain your text.",
+        "Use the preview panel: choose a PDF, then search to highlight matching pages.",
     },
     "number-pages": {
       title: "Number pages",
@@ -1175,21 +1844,8 @@ function boot() {
     },
     "crop-pdf": {
       title: "Crop PDF",
-      setup() {
-        ui.addFileRow("PDF", ".pdf", false, "pdf");
-        ui.addTextRow("Trim each edge (pt)", "trim", "36");
-      },
-      run: async () => {
-        const { PDFDocument } = pl();
-        const file = ui.getInput("pdf").files[0];
-        const trim = parseFloat(ui.getInput("trim").value) || 36;
-        const src = await PDFDocument.load(await file.arrayBuffer());
-        for (const page of src.getPages()) {
-          const { width, height } = page.getSize();
-          page.setCropBox(trim, trim, width - 2 * trim, height - 2 * trim);
-        }
-        downloadBlob(await src.save(), "cropped.pdf", "application/pdf");
-      },
+      subtitle: "Carousel through pages, drag a crop on the canvas per page, preview in a dialog, confirm, then download.",
+      ...wireInteractiveTool(setupCropPdfTool),
     },
     "redact-pdf": {
       title: "Redact PDF",
@@ -1469,21 +2125,32 @@ function boot() {
 
   function mountTool() {
     mergePdfController = null;
+    splitPdfController = null;
+    if (pageToolController?.teardown) {
+      pageToolController.teardown();
+    }
+    pageToolController = null;
     if (pdfReaderTeardown) {
       pdfReaderTeardown();
       pdfReaderTeardown = null;
     }
+    clearPaginatedPreview();
+    previewRenderGen++;
     const toolId = getToolIdFromLocation();
     $status.textContent = "";
 
     if (!toolId) {
+      currentToolForPreview = "";
       $title.textContent = "PDF & document toolkit";
       $subtitle.textContent = "Select a tool from the sidebar to get started.";
       ui.hideNote();
       $form.innerHTML = "";
       $go.classList.add("hidden");
+      showPreviewWelcome();
       return;
     }
+
+    currentToolForPreview = toolId;
 
     const def = TOOLS[toolId];
     if (!def) {
@@ -1492,6 +2159,7 @@ function boot() {
       ui.hideNote();
       $form.innerHTML = "";
       $go.classList.add("hidden");
+      showPreviewMessage("Unknown tool", `No handler for “${toolId}”.`);
       return;
     }
 
@@ -1500,7 +2168,27 @@ function boot() {
     ui.hideNote();
     $form.innerHTML = "";
     $go.classList.remove("hidden");
+    if ($previewHost) {
+      $previewHost.classList.remove("scrollbar-frost", "overflow-y-auto", "p-4", "sm:p-5");
+      $previewHost.innerHTML = "";
+    }
     def.setup();
+
+    if (
+      toolId !== "merge-pdf" &&
+      toolId !== "split-pdf" &&
+      toolId !== "pdf-reader" &&
+      !INTERACTIVE_PAGE_TOOLS.has(toolId)
+    ) {
+      void primePreviewFromFormIfPdf();
+    }
+
+    if (toolId === "pdf-converter") {
+      showPreviewMessage(
+        "Converter hub",
+        "Pick a format and open a tool. The preview column updates when you choose PDFs or images.",
+      );
+    }
 
     $go.onclick = async () => {
       $status.textContent = "";
